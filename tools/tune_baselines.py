@@ -6,7 +6,8 @@
 DATA holds frames of the validation scene (render them with tools/make_dataset.py or lumen_dataset; see
 docs/BASELINES.md). The tuner refuses frames of any other scene, in particular the test scenes. For each method
 it runs coordinate descent over the parameters (each tries x0.25, x0.5, x1, x2, x4 of its current value) and keeps
-the setting with the best mean gamma-space PSNR against the reference (higher is better), then writes
+the setting with the best mean gamma-space PSNR against the reference (higher is better; sigma_normal and
+sigma_depth are capped by BOUNDS so the geometry guides stay active), then writes
 tools/baseline_params.json and results/baselines/tuning.csv (one row per evaluation, with the commit hash and
 environment block). NumPy only.
 """
@@ -31,6 +32,9 @@ import lumen_metrics  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 FIXED = {"radius", "iterations"}  # structural, not tuned
+# Upper bounds that keep the geometry guides doing their job: on a texture-dominated validation scene the
+# unconstrained search loosens them until the "guided" filters are just blurs (seen at sigma_normal 2.4).
+BOUNDS = {"sigma_normal": 0.6, "sigma_depth": 0.1}
 TEST_SCENES = {"gallery", "held_out"}
 
 
@@ -90,7 +94,9 @@ def main() -> int:
                 base = cur[name]
                 for f in (0.25, 0.5, 2.0, 4.0):
                     trial = dict(cur)
-                    trial[name] = base * f
+                    trial[name] = min(base * f, BOUNDS.get(name, float("inf")))
+                    if trial[name] == base:
+                        continue
                     p, r = score(m, trial, items)
                     log.append({"method": m, "round": rnd, "param": name, "value": trial[name], "psnr_gamma": p, "rmse_linear": r})
                     if p > best + 1e-6:

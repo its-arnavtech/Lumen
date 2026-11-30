@@ -1,5 +1,8 @@
 """Tests for tools/baselines.py and tools/lumen_metrics.py on synthetic images.
 
+The filters are tested with their documented defaults (baselines.PARAMS), not the tuned file, so a re-tune
+cannot change what these tests check.
+
     python -m unittest discover -s tools/tests -v
 """
 
@@ -102,7 +105,7 @@ class BaselineTest(unittest.TestCase):
         _, _, g = edge_scene()
         flat = np.full((H, W, 3), 0.37, np.float32)
         for m in baselines.METHODS:
-            out = baselines.denoise(m, flat, g)
+            out = baselines.denoise(m, flat, g, baselines.PARAMS[m])
             np.testing.assert_allclose(out, flat, atol=1e-5, err_msg=m)
 
     def test_gaussian_preserves_mean_and_reduces_white_noise_variance(self):
@@ -125,7 +128,7 @@ class BaselineTest(unittest.TestCase):
         clean, noisy, g = edge_scene()
         before = M.rmse(noisy, clean)
         for m in baselines.METHODS:
-            out = baselines.denoise(m, noisy, g)
+            out = baselines.denoise(m, noisy, g, baselines.PARAMS[m])
             self.assertEqual(out.shape, noisy.shape)
             self.assertTrue(np.isfinite(out).all(), m)
             self.assertLess(M.rmse(out, clean), before * 0.7, m)
@@ -133,7 +136,7 @@ class BaselineTest(unittest.TestCase):
     def test_guided_filters_keep_the_edge_that_gaussian_blurs(self):
         clean, noisy, g = edge_scene()
         seam = slice(W // 2 - 3, W // 2 + 3)
-        err = {m: M.rmse(baselines.denoise(m, noisy, g)[:, seam], clean[:, seam]) for m in baselines.METHODS}
+        err = {m: M.rmse(baselines.denoise(m, noisy, g, baselines.PARAMS[m])[:, seam], clean[:, seam]) for m in baselines.METHODS}
         self.assertLess(err["bilateral"], err["gaussian"] * 0.8, err)
         self.assertLess(err["atrous"], err["gaussian"] * 0.8, err)
 
@@ -144,10 +147,10 @@ class BaselineTest(unittest.TestCase):
         step = np.zeros((H, W, 3), np.float32)
         step[:, : W // 2] = 1.0
         for m in ("bilateral", "atrous"):
-            out = baselines.denoise(m, step, g)
+            out = baselines.denoise(m, step, g, baselines.PARAMS[m])
             self.assertGreater(out[:, W // 2 - 1].mean(), 0.97, m)
             self.assertLess(out[:, W // 2].mean(), 0.03, m)
-        blur = baselines.denoise("gaussian", step, g)
+        blur = baselines.denoise("gaussian", step, g, baselines.PARAMS["gaussian"])
         self.assertLess(blur[:, W // 2 - 1].mean(), 0.9)
 
     def test_atrous_demodulation_keeps_albedo_texture(self):
@@ -156,8 +159,13 @@ class BaselineTest(unittest.TestCase):
         albedo = np.where((np.arange(W)[None, :, None] // 2) % 2 == 0, 0.9, 0.2).astype(np.float32) * np.ones((H, W, 3), np.float32)
         img = (albedo * 0.8).astype(np.float32)
         g = {"albedo": albedo, "normal": np.tile(np.array([0, 0, 1], np.float32), (H, W, 1)), "depth": np.full((H, W), 3.0, np.float32)}
-        out = baselines.denoise("atrous", img, g)
+        out = baselines.denoise("atrous", img, g, baselines.PARAMS["atrous"])
         np.testing.assert_allclose(out, img, atol=1e-4)
+
+    def test_tuned_parameters_keep_the_geometry_guides_active(self):
+        for m, p in baselines.load_params().items():
+            self.assertLessEqual(p.get("sigma_normal", 0.0), 0.6, m)
+            self.assertLessEqual(p.get("sigma_depth", 0.0), 0.1, m)
 
     def test_unknown_method(self):
         with self.assertRaises(ValueError):
