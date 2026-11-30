@@ -54,5 +54,16 @@ build/apps/lumen_render --scene s1_cornell --backend host --res 128 --spp 64 --p
 `--backend host` is the serial reference renderer, `--backend gpu` the CUDA
 back end. See [docs/RENDERER.md](docs/RENDERER.md) for conventions.
 
+| Doc | Topic |
+| --- | --- |
+| [docs/RENDERER.md](docs/RENDERER.md) | estimator, materials, AOV conventions, BVH, EXR files |
+| [docs/DATASET.md](docs/DATASET.md), [docs/DATASET_V1.md](docs/DATASET_V1.md) | dataset generator, toy set, dataset v1 plan and budget |
+| [docs/GPU_PERFORMANCE.md](docs/GPU_PERFORMANCE.md) | GPU profile, optimizations, benchmark sweeps |
+| [docs/DEMO.md](docs/DEMO.md) | final-demo scene and assets |
+| [docs/G3_FREEZE_CHECKLIST.md](docs/G3_FREEZE_CHECKLIST.md) | Gate G3 checklist, golden images |
+| [results/](results/) | logged PoC and benchmark results |
+
+![demo: 1 spp vs 4096 spp](docs/images/demo_noisy_vs_reference.png)
+
 See [ENVIRONMENT.md](ENVIRONMENT.md) for the pinned toolchain and for
 installing `nvcc` from pip wheels without admin rights.

@@ -209,3 +209,18 @@ TEST(gpu, glossy_and_depth_of_field_match_host) {
   const double mae = mae_fraction(dev.beauty, host.beauty);
   CHECK_MSG(mae < 0.01, "glossy + DoF GPU vs host MAE " + std::to_string(100 * mae) + "%");
 }
+
+TEST(gpu, demo_scene_matches_host) {
+  Scene scene = make_builtin_scene("demo");
+  scene.build_bvh();
+  const RenderSettings s = settings(80, 60, 32);
+  Framebuffer host, dev;
+  render_host(scene.view(), s, host);
+  gpu::GpuRenderer r(scene);
+  r.render(s, dev);
+  const double mae = mae_fraction(dev.beauty, host.beauty);
+  CHECK_MSG(mae < 0.01, "demo GPU vs host MAE " + std::to_string(100 * mae) + "%");
+  bool finite = true;
+  for (float v : dev.beauty) finite = finite && std::isfinite(v) && v >= 0.f;
+  CHECK(finite);
+}

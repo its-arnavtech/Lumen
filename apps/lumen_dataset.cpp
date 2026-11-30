@@ -106,12 +106,12 @@ std::string vec_json(const Vec3& v) {
 
 int main(int argc, char** argv) {
   try {
-    lumen_cli::Args a(argc, argv, {"skip-existing", "help"});
+    lumen_cli::Args a(argc, argv, {"skip-existing", "static-camera", "help"});
     if (a.has("help") || !a.has("scene") || !a.has("out")) {
       std::printf("usage: lumen_dataset --scene NAME --out DIR --frames A:B --total-frames N [--res WxH]\n"
                   "       [--seeds 8] [--noisy-spp 1] [--ref-spp 2048] [--aov-spp 16] [--base-seed 1000]\n"
                   "       [--max-depth 8] [--rr-depth 3] [--backend gpu|host] [--skip-existing]\n"
-                  "       [--triangles N --scene-seed K] [--name LABEL]   (see the header of apps/lumen_dataset.cpp)\n");
+                  "       [--triangles N --scene-seed K] [--name LABEL] [--static-camera]   (see the header of apps/lumen_dataset.cpp)\n");
       return a.has("help") ? 0 : 1;
     }
     BuiltinOptions bo;
@@ -152,7 +152,9 @@ int main(int argc, char** argv) {
       }
       std::filesystem::create_directories(dir);
       std::filesystem::remove(marker);
-      const Camera cam = scene.orbit.camera_at(static_cast<int>(f), static_cast<int>(total));
+      // --static-camera keeps the scene's own camera (hero stills) instead of the orbit path.
+      const Camera cam = a.has("static-camera") ? scene.camera
+                                                : scene.orbit.camera_at(static_cast<int>(f), static_cast<int>(total));
       renderer.set_camera(cam);
       const auto t0 = std::chrono::steady_clock::now();
       auto attrs = [&](const char* kind, uint32_t seed, uint32_t spp) {

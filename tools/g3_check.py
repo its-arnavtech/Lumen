@@ -32,7 +32,7 @@ REPO = Path(__file__).resolve().parent.parent
 MODULES = ["src/lumen/core", "src/lumen/scene", "src/lumen/bvh", "src/lumen/io", "src/lumen/render", "src/lumen/gpu",
            "apps", "tools", "tests"]
 DOCS = ["README.md", "ENVIRONMENT.md", "docs/RENDERER.md", "docs/DATASET.md", "docs/GPU_PERFORMANCE.md",
-        "docs/G3_FREEZE_CHECKLIST.md"]
+        "docs/G3_FREEZE_CHECKLIST.md", "docs/DEMO.md", "docs/DATASET_V1.md"]
 
 
 def run(cmd: list[str], cwd: Path) -> tuple[int, str]:

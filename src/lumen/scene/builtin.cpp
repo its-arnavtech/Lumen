@@ -8,7 +8,7 @@
 namespace lumen {
 
 std::vector<std::string> builtin_scene_names() {
-  return {"s0_furnace", "s1_cornell", "s2_mirror_glass", "s3_triangles", "s4_unseen"};
+  return {"s0_furnace", "s1_cornell", "s2_mirror_glass", "s3_triangles", "s4_unseen", "demo"};
 }
 
 bool is_builtin_scene(const std::string& name) {
@@ -23,6 +23,7 @@ Scene make_builtin_scene(const std::string& name, const BuiltinOptions& opts) {
   if (name == "s2_mirror_glass") return make_s2_mirror_glass();
   if (name == "s3_triangles") return make_s3_triangles(opts.triangles, opts.seed);
   if (name == "s4_unseen") return make_s4_unseen();
+  if (name == "demo") return make_demo();
   std::string known;
   for (const auto& n : builtin_scene_names()) known += " " + n;
   throw std::runtime_error("unknown built-in scene \"" + name + "\" (known:" + known + ")");
@@ -176,6 +177,46 @@ Scene make_s4_unseen() {
   o.start_degrees = -40.f;
   o.sweep_degrees = 80.f;
   o.vfov_degrees = 42.f;
+  b.set_orbit(o);
+  return b.build();
+}
+
+// Demo scene (G5, #40): a mirror ball and a glass ball among coloured objects
+// on a checker floor, lit by one large soft key light and a small rim light.
+// Built for the three-minute class story: the mirror and glass make the 1-spp
+// noise dramatic (caustics, reflections), the coloured diffuse objects show
+// colour bleeding, and the glossy sphere shows highlights the denoiser must keep.
+Scene make_demo() {
+  SceneBuilder b("demo");
+  const uint32_t floor_mat = b.add_material(make_checker(Vec3(0.75f, 0.75f, 0.72f), Vec3(0.22f, 0.24f, 0.28f), 1.5f));
+  const uint32_t backdrop = b.add_material(make_diffuse(Vec3(0.55f, 0.57f, 0.6f)));
+  const uint32_t mirror = b.add_material(make_mirror(Vec3(0.95f)));
+  const uint32_t glass = b.add_material(make_glass(1.5f));
+  const uint32_t red = b.add_material(make_diffuse(Vec3(0.8f, 0.1f, 0.08f)));
+  const uint32_t blue = b.add_material(make_diffuse(Vec3(0.1f, 0.25f, 0.8f)));
+  const uint32_t yellow = b.add_material(make_diffuse(Vec3(0.85f, 0.7f, 0.15f)));
+  const uint32_t green = b.add_material(make_diffuse(Vec3(0.15f, 0.6f, 0.25f)));
+  const uint32_t gold = b.add_material(make_glossy(Vec3(1.0f, 0.78f, 0.34f), 0.35f));
+  b.add_plane(Vec3(0, 1, 0), Vec3(0, 0, 0), floor_mat);
+  b.add_plane(Vec3(0, 0, 1), Vec3(0, 0, -3.5f), backdrop);
+  b.add_sphere(Vec3(-1.25f, 0.75f, -0.45f), 0.75f, mirror);  // the mirror ball
+  b.add_sphere(Vec3(0.95f, 0.7f, 0.15f), 0.7f, glass);       // the glass ball
+  b.add_sphere(Vec3(-0.1f, 0.35f, 1.25f), 0.35f, red);
+  b.add_sphere(Vec3(2.15f, 0.45f, -1.3f), 0.45f, gold);
+  b.add_box(Vec3(-2.9f, 0.f, -2.2f), Vec3(-2.2f, 1.2f, -1.5f), blue, 20.f);
+  b.add_box(Vec3(-0.45f, 0.f, -2.4f), Vec3(0.25f, 0.7f, -1.7f), yellow, -25.f);
+  b.add_box(Vec3(1.45f, 0.f, 1.05f), Vec3(1.85f, 0.4f, 1.45f), green, 15.f);
+  // Soft key light above-left and a small warm rim light above-right, both out of frame.
+  b.add_quad_light(Vec3(-1.9f, 3.6f, -0.7f), Vec3(1.8f, 0, 0), Vec3(0, 0, 1.4f), Vec3(8.f, 7.7f, 7.2f));
+  b.add_quad_light(Vec3(2.6f, 3.9f, -1.9f), Vec3(0.8f, 0, 0), Vec3(0, 0, 0.6f), Vec3(12.f, 8.f, 4.5f));
+  b.set_environment(Vec3(0.12f, 0.14f, 0.18f));
+  b.set_camera(Camera::look_at(Vec3(0.f, 1.9f, 6.2f), Vec3(0.f, 0.6f, -0.2f), Vec3(0, 1, 0), 40.f));
+  OrbitSpec o;
+  o.target = Vec3(0.f, 0.6f, -0.2f);
+  o.radius = 6.4f;
+  o.height = 1.3f;
+  o.start_degrees = -35.f;
+  o.sweep_degrees = 70.f;
   b.set_orbit(o);
   return b.build();
 }
