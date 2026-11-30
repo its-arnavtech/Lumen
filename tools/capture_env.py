@@ -73,6 +73,13 @@ def _find_nvcc() -> str | None:
 def cuda_info() -> dict:
     nvcc = _find_nvcc()
     if not nvcc:
+        # Fall back to the runtime version the built renderer reports.
+        for exe in (REPO_ROOT / "build" / "apps" / "lumen_render.exe", REPO_ROOT / "build" / "apps" / "lumen_render"):
+            if exe.exists():
+                m = re.search(r"runtime (\d+)", _run([str(exe), "--version"]) or "")
+                if m:
+                    v = int(m.group(1))
+                    return {"cuda_toolkit": f"runtime {v // 1000}.{(v % 1000) // 10}"}
         return {"cuda_toolkit": None}
     out = _run([nvcc, "--version"]) or ""
     m = re.search(r"release ([\d.]+), V([\d.]+)", out)

@@ -83,3 +83,12 @@ BVH case (overlapping boxes, SAH cost ~150 at 100k triangles). The next steps,
 if the dataset's `mesh_cluster` scene turns out to need them, would be a
 wavefront (per-bounce) kernel to cut divergence and a wider (4- or 8-ary) BVH
 to cut stack traffic. Neither is needed for the v1 budget (DATASET_V1.md).
+
+## Benchmark sweeps (#33)
+
+`tools/run_sweep.py` runs the RQ1/RQ2 grid from `configs/bench/sweep_default.json`
+(back end x scene x triangle count x resolution x spp) through
+`lumen_bench sweep`, and writes `results/bench/sweep_<timestamp>_<sha>.csv`,
+`latest.csv` and `sweep_summary.md`. Every row carries the commit and the
+environment block. Host cells above `host_max_paths` are logged as skipped;
+the multithreaded CPU back end (#10) joins the grid as backend `cpu`.
