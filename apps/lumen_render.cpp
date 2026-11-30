@@ -12,7 +12,7 @@
 #include "lumen/io/exr.h"
 #include "lumen/io/png.h"
 #include "lumen/render/host_render.h"
-#include "lumen/scene/builtin.h"
+#include "lumen/scene/loader.h"
 #include "lumen/version.h"
 #if defined(LUMEN_HAS_CUDA)
 #include "lumen/gpu/gpu_render.h"
@@ -77,7 +77,7 @@ int main(int argc, char** argv) {
     BuiltinOptions bo;
     bo.triangles = static_cast<uint32_t>(args.integer("triangles", 1000));
     bo.seed = static_cast<uint32_t>(args.integer("scene-seed", 1));
-    Scene scene = make_builtin_scene(args.str("scene"), bo);
+    Scene scene = load_scene(args.str("scene"), bo);
     if (args.has("frame")) {
       scene.camera = scene.orbit.camera_at(static_cast<int>(args.integer("frame", 0)),
                                            static_cast<int>(args.integer("frames", 1)));

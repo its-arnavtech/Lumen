@@ -1,0 +1,22 @@
+{
+  "name": "poc_toy",
+  "description": "PoC E5/E6 toy dataset: S1 and S2 along orbiting camera paths (60 frames each), 15 frames of the unseen S4. Train on frames 0-44 of S1+S2, hold out views 45-59, test generalization on S4.",
+  "resolution": [256, 256],
+  "noisy_spp": 1,
+  "seeds": 8,
+  "ref_spp": 2048,
+  "aov_spp": 16,
+  "base_seed": 1000,
+  "max_depth": 8,
+  "rr_depth": 3,
+  "scenes": {
+    "s1_cornell": {"frames": 60},
+    "s2_mirror_glass": {"frames": 60},
+    "s4_unseen": {"frames": 15}
+  },
+  "split": {
+    "train": [{"scene": "s1_cornell", "frames": [0, 45]}, {"scene": "s2_mirror_glass", "frames": [0, 45]}],
+    "val": [{"scene": "s1_cornell", "frames": [45, 60]}, {"scene": "s2_mirror_glass", "frames": [45, 60]}],
+    "test": [{"scene": "s4_unseen", "frames": [0, 15]}]
+  }
+}

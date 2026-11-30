@@ -357,6 +357,8 @@ size_t GpuRenderer::buffer_bytes() const {
 
 size_t GpuRenderer::peak_device_bytes_used() const { return impl_->peak_used; }
 
+void GpuRenderer::set_camera(const Camera& camera) { impl_->view.camera = camera; }
+
 const GpuOptions& GpuRenderer::options() const { return impl_->options; }
 void GpuRenderer::set_options(const GpuOptions& options) {
   impl_->options = options;
