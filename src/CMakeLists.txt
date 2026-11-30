@@ -7,5 +7,7 @@ target_link_libraries(lumen_core INTERFACE lumen_options)
 # Host-side library: scene building, BVH construction, image I/O, host renderer.
 add_library(lumen STATIC
   lumen/version.cpp
+  lumen/scene/scene.cpp
+  lumen/scene/builtin.cpp
 )
 target_link_libraries(lumen PUBLIC lumen_core)
