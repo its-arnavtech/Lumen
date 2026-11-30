@@ -9,6 +9,7 @@
 #include <string>
 
 #include "cli.h"
+#include "lumen/io/exr.h"
 #include "lumen/io/png.h"
 #include "lumen/render/host_render.h"
 #include "lumen/scene/builtin.h"
@@ -27,7 +28,7 @@ void usage() {
       "  --scene NAME          built-in scene (--list-scenes to see them)\n"
       "  --triangles N         S3 triangle count (default 1000)\n"
       "  --scene-seed K        S3 layout seed (default 1)\n"
-      "  --backend host        renderer back end (host = serial reference)\n"
+      "  --backend host|gpu    renderer back end (host = serial reference, gpu = CUDA)\n"
       "  --res WxH | --width W --height H   (default 256x256)\n"
       "  --spp N               samples per pixel (default 16)\n"
       "  --seed S              random stream (default 0)\n"
@@ -35,7 +36,10 @@ void usage() {
       "  --rr-depth R          Russian roulette from bounce R (default 3)\n"
       "  --clamp C             clamp sample luminance (default off)\n"
       "  --no-nee              BSDF sampling only\n"
+      "  --no-bvh              brute-force triangle intersection\n"
       "  --frame I --frames N  use frame I of the scene's N-frame orbit camera\n"
+      "  --exr PATH            beauty as half-float EXR\n"
+      "  --out-dir DIR         DIR/beauty.exr, albedo.exr, normal.exr, depth.exr\n"
       "  --png PATH            tonemapped beauty preview\n"
       "  --png-aov PREFIX      albedo/normal/depth previews (PREFIX_albedo.png, ...)\n"
       "  --exposure STOPS      preview exposure (default 0)\n"
@@ -129,6 +133,14 @@ int main(int argc, char** argv) {
       std::printf("%s [%s] %dx%d, %u spp: %.1f ms, %.1f Mrays, %.1f Mrays/s\n", scene.name.c_str(), backend.c_str(), w, h,
                   s.spp, st.milliseconds, st.rays / 1e6, st.mrays_per_second());
     }
+
+    const std::map<std::string, std::string> attrs = {{"lumenScene", scene.name},
+                                                      {"lumenBackend", backend},
+                                                      {"lumenSpp", std::to_string(s.spp)},
+                                                      {"lumenSeed", std::to_string(s.seed)},
+                                                      {"lumenVersion", version_string()}};
+    if (args.has("exr")) write_exr_rgb(args.str("exr"), w, h, fb.beauty.data(), attrs);
+    if (args.has("out-dir")) write_render_outputs(args.str("out-dir"), fb, attrs);
 
     const float exposure = static_cast<float>(args.real("exposure", 0.0));
     if (args.has("png")) {

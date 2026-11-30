@@ -125,3 +125,27 @@ Dev laptop, S3 random triangles: build 1.4 ms / 90 ms / 1.16 s for 1k / 100k /
 
 Host-side note: MSVC turns `fminf`/`fmaxf` into library calls, so hot paths use
 `min_f`/`max_f` (plain compares on the host, hardware min/max on the GPU).
+
+## Image files
+
+All data files are single-part scanline OpenEXR with **uncompressed HALF**
+channels (`src/lumen/io/exr.cpp`, no external library). Every EXR reader
+accepts them; the official OpenEXR 3.5 bindings read them bit-identically to
+our own readers. Values are clamped to the finite half range (|x| <= 65504),
+so files never contain Inf. Lumen's readers reject compressed files with a
+clear message.
+
+| File | Channels |
+| --- | --- |
+| `beauty.exr`, `beauty_s<k>.exr`, `ref.exr` | R, G, B (linear radiance) |
+| `albedo.exr` | R, G, B |
+| `normal.exr` | R, G, B = camera-space x, y, z |
+| `depth.exr` | Z |
+
+String attributes record provenance (`lumenScene`, `lumenBackend`,
+`lumenSpp`, `lumenSeed`, `lumenVersion`, plus dataset fields).
+
+- C++: `lumen/io/exr.h` (`write_exr_rgb`, `read_exr`, data-contract frame writers).
+- Python: `tools/lumen_exr.py` (NumPy only): `read_rgb`, `read_channel`, `write_rgb`, ...
+- CLI: `lumen_exr info FILE...` prints channels, ranges, NaN/Inf counts and attributes;
+  `lumen_render --exr PATH` / `--out-dir DIR` write renders.

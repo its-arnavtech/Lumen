@@ -12,6 +12,7 @@ add_library(lumen STATIC
   lumen/bvh/bvh.cpp
   lumen/render/host_render.cpp
   lumen/io/png.cpp
+  lumen/io/exr.cpp
 )
 target_link_libraries(lumen PUBLIC lumen_core)
 
