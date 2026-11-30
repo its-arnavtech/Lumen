@@ -159,3 +159,32 @@ TEST(gpu, debug_path_matches_host) {
   // Diffuse-only scene: every sampled path should follow the same route on both.
   CHECK_MSG(identical_routes == compared, std::to_string(identical_routes) + " of " + std::to_string(compared));
 }
+
+TEST(gpu, tuned_and_simple_kernels_agree) {
+  Scene scene = make_s3_triangles(20000, 2);
+  scene.build_bvh();
+  const RenderSettings s = settings(64, 48, 8);
+  gpu::GpuOptions o;
+  gpu::GpuRenderer r(scene, o);
+  Framebuffer tuned, simple;
+  r.render(s, tuned);
+  o.kernel = gpu::Kernel::kSimple;
+  r.set_options(o);
+  r.render(s, simple);
+  // Same arithmetic, different loads and register allocation: identical images.
+  CHECK(tuned.beauty == simple.beauty);
+  CHECK(tuned.normal == simple.normal);
+  // The tuned kernel rejects blocks above its 128-thread launch bound.
+  o.kernel = gpu::Kernel::kTuned;
+  o.block_x = 16;
+  o.block_y = 16;
+  r.set_options(o);
+  bool threw = false;
+  try {
+    r.render(s, tuned);
+  } catch (const std::exception&) {
+    threw = true;
+  }
+  CHECK(threw);
+  CHECK(r.kernel_info().registers <= 64);
+}

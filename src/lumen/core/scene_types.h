@@ -91,8 +91,9 @@ struct Plane {
 };
 
 // Triangle stored as v0 + edges for Moller-Trumbore. The outward (front)
-// side is the direction of cross(e1, e2).
-struct Triangle {
+// side is the direction of cross(e1, e2). 16-byte aligned (48 bytes) so the
+// GPU can fetch it with three vector loads.
+struct alignas(16) Triangle {
   Vec3 v0, e1, e2;
   uint32_t material;
 };
@@ -109,7 +110,7 @@ struct QuadLight {
 // Flattened BVH node (32 bytes), depth-first layout. Interior node: the left
 // child is the next node in the array and `left_or_first` is the right child.
 // Leaf: `count` > 0 triangles starting at `left_or_first`.
-struct BvhNode {
+struct alignas(16) BvhNode {
   Vec3 bmin;
   uint32_t left_or_first;
   Vec3 bmax;

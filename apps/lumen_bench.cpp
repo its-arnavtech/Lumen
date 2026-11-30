@@ -5,6 +5,7 @@
 //   lumen_bench parity     --scene s1_cornell [--res 256] [--spp 1024] [--diff-dir DIR] [--debug-paths 64]   (E2)
 //   lumen_bench throughput --scene s2_mirror_glass [--res 512] [--spp 64] [--repeats 3]                       (E3)
 //   lumen_bench bvh        [--counts 1000,10000,100000,1000000] [--rays 100000] [--brute-max 100000]           (E4)
+//   lumen_bench blocks     [--scene s3_triangles --triangles 100000] [--res 512] [--spp 16]                    (#27)
 //
 // The CPU side uses the serial host renderer until the multithreaded CPU back
 // end (#10) lands; "cpu_all_threads" is reported as null until then.
@@ -144,9 +145,25 @@ int parity(const lumen_cli::Args& a) {
 }
 
 // ----------------------------------------------------------------------------- E3
+#if defined(LUMEN_HAS_CUDA)
+gpu::GpuOptions gpu_options_from(const lumen_cli::Args& a) {
+  gpu::GpuOptions o;
+  o.kernel = a.str("kernel", "tuned") == "simple" ? gpu::Kernel::kSimple : gpu::Kernel::kTuned;
+  if (a.has("block")) {
+    int bx = 16, by = 8;
+    lumen_cli::parse_resolution(a.str("block"), bx, by);
+    o.block_x = bx;
+    o.block_y = by;
+  }
+  return o;
+}
+#endif
+
 int throughput(const lumen_cli::Args& a) {
   const std::string name = a.str("scene", "s2_mirror_glass");
-  Scene scene = make_builtin_scene(name);
+  BuiltinOptions bo;
+  bo.triangles = static_cast<uint32_t>(a.integer("triangles", 1000));
+  Scene scene = make_builtin_scene(name, bo);
   scene.build_bvh();
   const RenderSettings s = settings_from(a, 512, 64);
   const int repeats = static_cast<int>(a.integer("repeats", 3));
@@ -163,7 +180,7 @@ int throughput(const lumen_cli::Args& a) {
   };
 #if defined(LUMEN_HAS_CUDA)
   if (backends.find("gpu") != std::string::npos) {
-    gpu::GpuRenderer gpu(scene);
+    gpu::GpuRenderer gpu(scene, gpu_options_from(a));
     Framebuffer fb;
     gpu.render(s, fb);  // warm-up (module load, clocks)
     std::vector<double> ms;
@@ -267,6 +284,59 @@ int bvh_scaling(const lumen_cli::Args& a) {
   return 0;
 }
 
+// ----------------------------------------------------------------------------- #27 launch configuration
+// Kernel registers / local memory / occupancy, then render time per block shape.
+int blocks(const lumen_cli::Args& a) {
+#if !defined(LUMEN_HAS_CUDA)
+  (void)a;
+  std::fprintf(stderr, "blocks needs the CUDA back end\n");
+  return 1;
+#else
+  BuiltinOptions bo;
+  bo.triangles = static_cast<uint32_t>(a.integer("triangles", 100000));
+  const std::string name = a.str("scene", "s3_triangles");
+  Scene scene = make_builtin_scene(name, bo);
+  BvhBuildOptions bvh_opts;
+  bvh_opts.max_leaf_size = static_cast<int>(a.integer("max-leaf", bvh_opts.max_leaf_size));
+  bvh_opts.intersect_cost = static_cast<float>(a.real("intersect-cost", bvh_opts.intersect_cost));
+  bvh_opts.traversal_cost = static_cast<float>(a.real("traversal-cost", bvh_opts.traversal_cost));
+  scene.build_bvh(bvh_opts);
+  const RenderSettings s = settings_from(a, 512, static_cast<uint32_t>(a.integer("spp", 16)));
+  const int repeats = static_cast<int>(a.integer("repeats", 3));
+  gpu::GpuRenderer gpu(scene);
+  const gpu::KernelInfo ki = gpu.kernel_info();
+  std::printf("{\"experiment\": \"kernel_info\", \"registers\": %d, \"local_bytes\": %zu, \"suggested_block\": %d, "
+              "\"occupancy_16x8\": %.3f, \"bvh_nodes\": %u, \"bvh_max_leaf\": %u, \"sah_cost\": %.2f}\n",
+              ki.registers, ki.local_bytes, ki.suggested_block, ki.occupancy, scene.bvh_stats.nodes,
+              scene.bvh_stats.max_leaf_size, scene.bvh_stats.sah_cost);
+  const int shapes[][2] = {{8, 4}, {8, 8}, {16, 4}, {16, 8}, {32, 2}, {32, 4}, {16, 16}, {32, 8}, {8, 16}, {64, 2}};
+  for (const auto& sh : shapes) {
+    if (sh[0] * sh[1] > ki.max_threads_per_block) continue;  // above the kernel's __launch_bounds__
+    gpu::GpuOptions o = gpu.options();
+    o.block_x = sh[0];
+    o.block_y = sh[1];
+    gpu.set_options(o);
+    Framebuffer fb;
+    gpu.render(s, fb);  // warm-up
+    std::vector<double> ms;
+    uint64_t rays = 0;
+    for (int r = 0; r < repeats; ++r) {
+      const RenderStats st = gpu.render(s, fb);
+      ms.push_back(st.milliseconds);
+      rays = st.rays;
+    }
+    const Summary t = summarize(ms);
+    const gpu::KernelInfo k = gpu.kernel_info();
+    std::printf("{\"experiment\": \"blocks\", \"scene\": \"%s\", \"triangles\": %zu, \"block_x\": %d, \"block_y\": %d, "
+                "\"occupancy\": %.3f, \"ms_median\": %.3f, \"ms_min\": %.3f, \"ms_max\": %.3f, \"mrays_per_s\": %.2f}\n",
+                name.c_str(), scene.triangles.size(), sh[0], sh[1], k.occupancy, t.median, t.lo, t.hi,
+                rays / (t.median * 1e3));
+    std::fflush(stdout);
+  }
+  return 0;
+#endif
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -280,6 +350,7 @@ int main(int argc, char** argv) {
     if (cmd == "parity") return parity(args);
     if (cmd == "throughput") return throughput(args);
     if (cmd == "bvh") return bvh_scaling(args);
+    if (cmd == "blocks") return blocks(args);
     std::fprintf(stderr, "unknown command %s\n", cmd.c_str());
     return 1;
   } catch (const std::exception& e) {

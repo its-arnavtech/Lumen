@@ -37,6 +37,8 @@ void usage() {
       "  --clamp C             clamp sample luminance (default off)\n"
       "  --no-nee              BSDF sampling only\n"
       "  --no-bvh              brute-force triangle intersection\n"
+      "  --kernel tuned|simple GPU kernel variant (default tuned)\n"
+      "  --block WxH           GPU block shape (default 16x8)\n"
       "  --frame I --frames N  use frame I of the scene's N-frame orbit camera\n"
       "  --exr PATH            beauty as half-float EXR\n"
       "  --out-dir DIR         DIR/beauty.exr, albedo.exr, normal.exr, depth.exr\n"
@@ -116,6 +118,13 @@ int main(int argc, char** argv) {
     } else if (backend == "gpu") {
       gpu::GpuOptions go;
       go.use_bvh = use_bvh;
+      go.kernel = args.str("kernel", "tuned") == "simple" ? gpu::Kernel::kSimple : gpu::Kernel::kTuned;
+      if (args.has("block")) {
+        int bx = 16, by = 8;
+        lumen_cli::parse_resolution(args.str("block"), bx, by);
+        go.block_x = bx;
+        go.block_y = by;
+      }
       gpu::GpuRenderer renderer(scene, go);
       st = renderer.render(s, fb);
 #endif

@@ -96,6 +96,39 @@ LUMEN_HDI bool intersect_quad(const QuadLight& q, const Ray& r, float tmin, floa
 
 // --- triangles: brute force and BVH -----------------------------------------
 
+// Node and triangle fetches. On the GPU they go through the read-only data
+// cache as 16-byte vector loads (#27); define LUMEN_GPU_SIMPLE_LOADS to get
+// plain loads (the simple reference path kept for debugging, PDD R2).
+LUMEN_HDI BvhNode load_node(const BvhNode* nodes, uint32_t i) {
+#if defined(__CUDA_ARCH__) && !defined(LUMEN_GPU_SIMPLE_LOADS)
+  const float4* p = reinterpret_cast<const float4*>(nodes + i);
+  const float4 a = __ldg(p), b = __ldg(p + 1);
+  BvhNode n;
+  n.bmin = Vec3(a.x, a.y, a.z);
+  n.left_or_first = __float_as_uint(a.w);
+  n.bmax = Vec3(b.x, b.y, b.z);
+  n.count = __float_as_uint(b.w);
+  return n;
+#else
+  return nodes[i];
+#endif
+}
+
+LUMEN_HDI Triangle load_triangle(const Triangle* tris, uint32_t i) {
+#if defined(__CUDA_ARCH__) && !defined(LUMEN_GPU_SIMPLE_LOADS)
+  const float4* p = reinterpret_cast<const float4*>(tris + i);
+  const float4 a = __ldg(p), b = __ldg(p + 1), c = __ldg(p + 2);
+  Triangle t;
+  t.v0 = Vec3(a.x, a.y, a.z);
+  t.e1 = Vec3(a.w, b.x, b.y);
+  t.e2 = Vec3(b.z, b.w, c.x);
+  t.material = __float_as_uint(c.y);
+  return t;
+#else
+  return tris[i];
+#endif
+}
+
 LUMEN_HDI uint32_t triangle_id(const SceneView& s, uint32_t i) { return s.triangle_ids ? s.triangle_ids[i] : i; }
 
 // Closest-hit ordering shared by brute force and the BVH: smaller t wins, an
@@ -152,23 +185,26 @@ LUMEN_HDI Vec3 safe_inverse(const Vec3& d) {
               1.f / (fabsf(d.z) > e ? d.z : copysignf(e, d.z)));
 }
 
-// Ordered (near child first) traversal with a short stack.
+// Ordered (near child first) traversal with a short stack. Each pushed far
+// child carries its box entry distance, so subtrees that start beyond the
+// current closest hit are dropped on pop without touching memory.
 LUMEN_HDI bool closest_triangle_bvh(const SceneView& s, const Ray& r, float tmin, float& tmax, uint32_t& best) {
   const Vec3 inv_d = safe_inverse(r.dir);
   const BvhNode* nodes = s.bvh_nodes;
   float tn;
-  if (!intersect_aabb(nodes[0].bmin, nodes[0].bmax, r.origin, inv_d, tmin, tmax, tn)) return false;
-  uint32_t stack[kBvhStackSize];
-  int sp = 0;
+  BvhNode n = load_node(nodes, 0);
+  if (!intersect_aabb(n.bmin, n.bmax, r.origin, inv_d, tmin, tmax, tn)) return false;
   uint32_t node = 0;
+  uint32_t stack_node[kBvhStackSize];
+  float stack_t[kBvhStackSize];
+  int sp = 0;
   bool found = false;
   uint32_t best_id = kInvalidIndex;
   for (;;) {
-    const BvhNode& n = nodes[node];
     if (n.count > 0) {
       for (uint32_t i = n.left_or_first; i < n.left_or_first + n.count; ++i) {
         float t;
-        if (intersect_triangle(s.triangles[i], r, tmin, tie_bound(tmax), t)) {
+        if (intersect_triangle(load_triangle(s.triangles, i), r, tmin, tie_bound(tmax), t)) {
           const uint32_t id = triangle_id(s, i);
           if (t < tmax || (found && closer(t, id, tmax, best_id))) {
             tmax = t;
@@ -180,30 +216,43 @@ LUMEN_HDI bool closest_triangle_bvh(const SceneView& s, const Ray& r, float tmin
       }
     } else {
       uint32_t near_child = node + 1, far_child = n.left_or_first;
+      BvhNode cn = load_node(nodes, near_child), cf = load_node(nodes, far_child);
       float t_near, t_far;
-      const bool hit_near =
-          intersect_aabb(nodes[near_child].bmin, nodes[near_child].bmax, r.origin, inv_d, tmin, tmax, t_near);
-      const bool hit_far = intersect_aabb(nodes[far_child].bmin, nodes[far_child].bmax, r.origin, inv_d, tmin, tmax, t_far);
+      const bool hit_near = intersect_aabb(cn.bmin, cn.bmax, r.origin, inv_d, tmin, tmax, t_near);
+      const bool hit_far = intersect_aabb(cf.bmin, cf.bmax, r.origin, inv_d, tmin, tmax, t_far);
       if (hit_near && hit_far) {
         if (t_far < t_near) {
-          const uint32_t tmp = near_child;
+          const uint32_t ti = near_child;
           near_child = far_child;
-          far_child = tmp;
+          far_child = ti;
+          const float tt = t_near;
+          t_near = t_far;
+          t_far = tt;
+          const BvhNode tmp = cn;
+          cn = cf;
+          cf = tmp;
         }
-        stack[sp++] = far_child;
+        stack_node[sp] = far_child;
+        stack_t[sp] = t_far;
+        ++sp;
         node = near_child;
+        n = cn;
         continue;
       }
       if (hit_near || hit_far) {
         node = hit_near ? near_child : far_child;
+        n = hit_near ? cn : cf;
         continue;
       }
     }
-    // Pop the next subtree that can still hold a closer hit.
+    // Pop the next subtree that can still hold a closer hit. Equality is kept
+    // (<=) so exact ties still reach the id rule.
     bool next = false;
     while (sp > 0) {
-      node = stack[--sp];
-      if (intersect_aabb(nodes[node].bmin, nodes[node].bmax, r.origin, inv_d, tmin, tmax, tn)) {
+      --sp;
+      if (stack_t[sp] <= tmax) {
+        node = stack_node[sp];
+        n = load_node(nodes, node);
         next = true;
         break;
       }
@@ -223,11 +272,11 @@ LUMEN_HDI bool any_triangle_bvh(const SceneView& s, const Ray& r, float tmin, fl
   float tn, t;
   while (sp > 0) {
     const uint32_t idx = stack[--sp];
-    const BvhNode& n = nodes[idx];
+    const BvhNode n = load_node(nodes, idx);
     if (!intersect_aabb(n.bmin, n.bmax, r.origin, inv_d, tmin, tmax, tn)) continue;
     if (n.count > 0) {
       for (uint32_t i = n.left_or_first; i < n.left_or_first + n.count; ++i)
-        if (intersect_triangle(s.triangles[i], r, tmin, tmax, t)) return true;
+        if (intersect_triangle(load_triangle(s.triangles, i), r, tmin, tmax, t)) return true;
     } else {
       stack[sp++] = n.left_or_first;
       stack[sp++] = idx + 1;
