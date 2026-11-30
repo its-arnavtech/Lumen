@@ -1,0 +1,11 @@
+{
+  "device": "cpu",
+  "amp": false,
+  "channels_last": false,
+  "parameters": 122419,
+  "epochs_completed": 2,
+  "best_val_psnr": 4.971174001693726,
+  "peak_vram_gb": 0.0,
+  "seed": 0,
+  "commit_hash": "c87eaed537b4e0eb5ff3273f43ffb989c80b8d79"
+}

@@ -1,0 +1,26 @@
+# Full dataset v1 training configuration. Run only through the GPU job queue.
+data_root: data/memmaps/dataset_v1
+output_dir: outputs/full_v1
+train_split: train
+val_split: val
+crop_size: 128
+batch_size: 16
+epochs: 200
+num_workers: 8
+base_width: 32
+depth: 4
+use_normal: true
+use_depth: true
+demodulate: true
+firefly_clamp: 10.0
+colour_scaling: true
+learning_rate: 0.001
+weight_decay: 0.0001
+colour_weight: 0.9
+gradient_weight: 0.1
+seed: 0
+amp: true
+channels_last: true
+device: cuda
+validation_batches: 16
+overfit_iterations: 200

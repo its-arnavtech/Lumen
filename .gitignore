@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.venv/
+
+# Build outputs
+build/
+cmake-build-*/
+
+# Large/generated experiment artifacts
+outputs/
+data/memmaps/
+data/synthetic*/
+jobs/log.csv
+jobs/running/*
+jobs/done/*
+jobs/failed/*
+jobs/pending/*.sh
+
+# Keep queue directories in git
+!jobs/pending/.gitkeep
+!jobs/running/.gitkeep
+!jobs/done/.gitkeep
+!jobs/failed/.gitkeep
+
+# OS/editor
+.DS_Store

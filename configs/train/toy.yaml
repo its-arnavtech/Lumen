@@ -1,0 +1,27 @@
+# Smoke-scale config for fixture or toy memmaps. Not a substitute for the real GPU run.
+data_root: build/memmaps/tiny
+output_dir: outputs/toy
+train_split: train
+val_split: val
+crop_size: 32
+batch_size: 2
+epochs: 2
+num_workers: 0
+base_width: 8
+depth: 4
+use_normal: true
+use_depth: true
+demodulate: true
+firefly_clamp: 10.0
+colour_scaling: true
+learning_rate: 0.001
+weight_decay: 0.0001
+colour_weight: 0.9
+gradient_weight: 0.1
+seed: 0
+amp: true
+channels_last: true
+device: auto
+max_train_batches: 2
+validation_batches: 1
+overfit_iterations: 30

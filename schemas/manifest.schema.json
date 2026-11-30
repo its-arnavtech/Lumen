@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/its-arnavtech/Lumen/schemas/manifest.schema.json",
+  "title": "Lumen dataset manifest v1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "resolution",
+    "noisy_spp",
+    "ref_spp",
+    "seeds",
+    "scenes",
+    "frames",
+    "commit_hash"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "resolution": {
+      "type": "array",
+      "items": {"type": "integer", "minimum": 1},
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "noisy_spp": {"type": "integer", "minimum": 1},
+    "ref_spp": {"type": "integer", "minimum": 1},
+    "seeds": {
+      "type": "array",
+      "items": {"type": "integer", "minimum": 0},
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "scenes": {
+      "type": "object",
+      "required": ["train", "val", "test"],
+      "additionalProperties": false,
+      "properties": {
+        "train": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+        "val": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+        "test": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true}
+      }
+    },
+    "frames": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "array",
+        "items": {"type": "string", "pattern": "^[0-9A-Za-z_-]+$"},
+        "minItems": 1,
+        "uniqueItems": true
+      }
+    },
+    "commit_hash": {"type": "string", "minLength": 7}
+  }
+}

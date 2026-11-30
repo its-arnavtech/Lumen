@@ -1,0 +1,15 @@
+{
+  "frames": 4,
+  "shape": [
+    64,
+    64
+  ],
+  "device": "cpu",
+  "precision": "fp32",
+  "median_of_frame_medians_ms": 0.770499995269347,
+  "min_frame_median_ms": 0.7610000029671937,
+  "max_frame_median_ms": 0.7800830062478781,
+  "peak_vram_gb": 0.0,
+  "commit_hash": "c87eaed537b4e0eb5ff3273f43ffb989c80b8d79",
+  "note": "CPU smoke timing at 64x64; not the 512x512 RTX 4070 Ti SUPER acceptance measurement."
+}
