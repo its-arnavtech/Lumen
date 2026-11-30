@@ -126,6 +126,25 @@ Scene make_s3_triangles(uint32_t count, uint32_t seed) {
   return b.build();
 }
 
+std::vector<Ray> make_s3_probe_rays(uint32_t count, uint32_t seed) {
+  std::vector<Ray> rays;
+  rays.reserve(count);
+  for (uint32_t i = 0; i < count; ++i) {
+    auto u = [&](uint32_t d) { return rand01(seed, i, d); };
+    Vec3 target(2 * u(0) - 1, 2 * u(1) - 1, 2 * u(2) - 1);
+    Vec3 origin;
+    if (i % 2 == 0) {
+      const float z = 1 - 2 * u(3), r = std::sqrt(std::fmax(0.f, 1 - z * z)), phi = kTwoPi * u(4);
+      origin = Vec3(r * std::cos(phi), r * std::sin(phi), z) * 3.f;
+    } else {
+      origin = Vec3(2 * u(5) - 1, 2 * u(6) - 1, 2 * u(7) - 1);
+      target = origin + Vec3(u(3) - 0.5f, u(4) - 0.5f, u(8) - 0.5f);
+    }
+    rays.emplace_back(origin, normalize(target - origin));
+  }
+  return rays;
+}
+
 // S4: unseen layout of coloured objects with two lights. Never used for training.
 Scene make_s4_unseen() {
   SceneBuilder b("s4_unseen");

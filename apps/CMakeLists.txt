@@ -6,3 +6,12 @@ endif()
 
 add_executable(lumen_exr lumen_exr.cpp)
 target_link_libraries(lumen_exr PRIVATE lumen)
+
+add_executable(lumen_compare lumen_compare.cpp)
+target_link_libraries(lumen_compare PRIVATE lumen)
+
+add_executable(lumen_bench lumen_bench.cpp)
+target_link_libraries(lumen_bench PRIVATE lumen)
+if(LUMEN_HAS_CUDA)
+  target_link_libraries(lumen_bench PRIVATE lumen_gpu)
+endif()

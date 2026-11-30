@@ -3,6 +3,7 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "lumen/core/integrator.h"
 #include "lumen/render/framebuffer.h"
@@ -49,6 +50,14 @@ class GpuRenderer {
 
   // AOVs only (first hits, no shading).
   RenderStats render_aov(const RenderSettings& s, Framebuffer& out);
+
+  // Traces a single path on the device and records its vertices (PoC E2 bisecting).
+  PathResult debug_path(const RenderSettings& s, uint32_t px, uint32_t py, uint32_t sample, PathDebug& out);
+
+  // Closest triangle for each ray (PoC E4). hit_ids receive authoring-order
+  // triangle ids (kInvalidIndex for a miss), hit_t the distances.
+  // Returns kernel milliseconds (CUDA events).
+  double query_triangles(const std::vector<Ray>& rays, std::vector<uint32_t>& hit_ids, std::vector<float>& hit_t);
 
   // Device memory held by the scene and by the frame buffers.
   size_t scene_bytes() const;

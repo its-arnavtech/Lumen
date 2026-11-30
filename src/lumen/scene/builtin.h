@@ -31,4 +31,8 @@ Scene make_s2_mirror_glass();
 Scene make_s3_triangles(uint32_t count, uint32_t seed);
 Scene make_s4_unseen();
 
+// Fixed probe rays for the S3 box (PoC E4): half start on a sphere of radius 3
+// and aim at random points inside [-1, 1]^3, half start inside the box.
+std::vector<Ray> make_s3_probe_rays(uint32_t count, uint32_t seed);
+
 }  // namespace lumen

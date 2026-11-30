@@ -129,6 +129,27 @@ __global__ void aov_kernel(SceneView scene, RenderSettings s, uint32_t first, ui
   acc.depth[i] = depth;
 }
 
+__global__ void debug_kernel(SceneView scene, RenderSettings s, uint32_t px, uint32_t py, uint32_t sample,
+                             PathDebug* debug, PathResult* result) {
+  if (blockIdx.x != 0 || threadIdx.x != 0) return;
+  Aov aov;
+  *result = trace_path(scene, s, px, py, sample, &aov, debug);
+}
+
+__global__ void query_kernel(SceneView scene, const Ray* rays, uint32_t n, uint32_t* ids, float* ts) {
+  const uint32_t i = blockIdx.x * blockDim.x + threadIdx.x;
+  if (i >= n) return;
+  float tmax = kInfinity;
+  uint32_t best = kInvalidIndex;
+  if (scene.num_triangles > 0 && closest_triangle(scene, rays[i], 0.f, tmax, best)) {
+    ids[i] = triangle_id(scene, best);
+    ts[i] = tmax;
+  } else {
+    ids[i] = kInvalidIndex;
+    ts[i] = 0.f;
+  }
+}
+
 size_t device_bytes_in_use() {
   size_t free_b = 0, total_b = 0;
   if (cudaMemGetInfo(&free_b, &total_b) != cudaSuccess) return 0;
@@ -283,6 +304,45 @@ RenderStats GpuRenderer::render_aov(const RenderSettings& s, Framebuffer& out) {
   return im.run(s, out, true, [&](dim3 grid, dim3 block, uint32_t first, uint32_t count, const Accum& acc) {
     aov_kernel<<<grid, block>>>(im.view, s, first, count, acc);
   });
+}
+
+PathResult GpuRenderer::debug_path(const RenderSettings& s, uint32_t px, uint32_t py, uint32_t sample, PathDebug& out) {
+  DeviceArray<PathDebug> d_debug;
+  DeviceArray<PathResult> d_result;
+  d_debug.allocate(1);
+  d_result.allocate(1);
+  d_debug.zero();
+  debug_kernel<<<1, 1>>>(impl_->view, s, px, py, sample, d_debug.get(), d_result.get());
+  LUMEN_CUDA_CHECK(cudaGetLastError());
+  LUMEN_CUDA_CHECK(cudaDeviceSynchronize());
+  PathResult r;
+  d_debug.download(&out, 1);
+  d_result.download(&r, 1);
+  return r;
+}
+
+double GpuRenderer::query_triangles(const std::vector<Ray>& rays, std::vector<uint32_t>& hit_ids,
+                                    std::vector<float>& hit_t) {
+  const uint32_t n = static_cast<uint32_t>(rays.size());
+  hit_ids.assign(n, kInvalidIndex);
+  hit_t.assign(n, 0.f);
+  if (n == 0) return 0.0;
+  DeviceArray<Ray> d_rays;
+  DeviceArray<uint32_t> d_ids;
+  DeviceArray<float> d_t;
+  d_rays.upload(rays);
+  d_ids.allocate(n);
+  d_t.allocate(n);
+  LUMEN_CUDA_CHECK(cudaEventRecord(impl_->start));
+  query_kernel<<<(n + 127) / 128, 128>>>(impl_->view, d_rays.get(), n, d_ids.get(), d_t.get());
+  LUMEN_CUDA_CHECK(cudaGetLastError());
+  LUMEN_CUDA_CHECK(cudaEventRecord(impl_->stop));
+  LUMEN_CUDA_CHECK(cudaEventSynchronize(impl_->stop));
+  float ms = 0.f;
+  LUMEN_CUDA_CHECK(cudaEventElapsedTime(&ms, impl_->start, impl_->stop));
+  d_ids.download(hit_ids.data(), n);
+  d_t.download(hit_t.data(), n);
+  return ms;
 }
 
 size_t GpuRenderer::scene_bytes() const {
