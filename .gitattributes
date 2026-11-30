@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.exr binary
+*.png binary
+*.docx binary
+*.npy binary

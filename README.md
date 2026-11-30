@@ -1,1 +1,47 @@
 # Lumen
+
+A from-scratch Monte Carlo path tracer with two back ends (multithreaded CPU
+and CUDA GPU) and a learned denoiser: a small U-Net that turns a 1-sample-per-pixel
+render plus albedo, normal and depth buffers into a clean image.
+
+Lumen is both a working renderer and a measured study: how much speed and
+quality do the GPU and the AI denoiser each buy us? See the
+[Product Development Document](Lumen_Product_Development_Document.docx) and the
+[Proof of Concept](Lumen_Proof_of_Concept.docx). Work is tracked in the
+[roadmap issue](https://github.com/its-arnavtech/Lumen/issues/43).
+
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `src/lumen/core/` | Shared core compiled for host and device (`__host__ __device__`): math, RNG, camera, intersection, BSDFs, integrator |
+| `src/lumen/scene/` | In-memory scene, scene builder, built-in PoC scenes |
+| `src/lumen/bvh/` | BVH construction (host) |
+| `src/lumen/io/` | Half-float EXR reader/writer |
+| `src/lumen/render/` | Host reference renderer |
+| `src/lumen/gpu/` | CUDA back end |
+| `apps/` | Command-line tools (`lumen_render`, ...) |
+| `tests/` | C++ unit tests (`ctest`) |
+| `tools/` | Python helpers (environment capture, dataset driver, ...) |
+| `configs/` | Dataset and benchmark configurations |
+| `results/` | Logged experiment results (CSV) |
+| `docs/` | Design notes |
+
+## Building
+
+Requirements: CMake 3.24+, a C++17 compiler (MSVC 2022, GCC or Clang) and,
+for the GPU back end, a CUDA 12+ compiler (`nvcc`). The CUDA back end is
+optional: without `nvcc` the CPU targets still build.
+
+```
+cmake -S . -B build -G Ninja           # LUMEN_CUDA=AUTO detects nvcc
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+- `-DLUMEN_CUDA=OFF` forces a CPU-only build, `-DLUMEN_CUDA=ON` fails if `nvcc` is missing.
+- `-DCMAKE_CUDA_ARCHITECTURES=89` is the default (Ada: RTX 4070 Ti SUPER, RTX 40-series laptops).
+- With the Visual Studio generator, pass `--config Release` to `cmake --build` and `-C Release` to `ctest`.
+
+See [ENVIRONMENT.md](ENVIRONMENT.md) for the pinned toolchain and for
+installing `nvcc` from pip wheels without admin rights.

@@ -1,0 +1,29 @@
+# Build trees
+/build*/
+/out/
+CMakeUserPresets.json
+.vs/
+.vscode/
+*.obj
+*.pdb
+*.ilk
+*.exe
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Generated data: datasets and renders live outside git (PDD §6.4: 10-27 GB)
+/data/
+/renders/
+/jobs/
+*.npy
+# EXR outputs are ignored except small committed fixtures and goldens
+*.exr
+!tests/golden/*.exr
+!tests/fixtures/**/*.exr
+
+# Raw experiment scratch output (curated CSVs in results/ are committed)
+/results/**/raw/
