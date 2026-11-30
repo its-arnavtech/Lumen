@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" font-family="sans-serif" font-size="12">
+<rect width="100%" height="100%" fill="white"/>
+<text x="320.0" y="22" text-anchor="middle" font-size="15">E1: S1 RMSE vs spp (slope -0.483)</text>
+<line x1="80.0" y1="40" x2="80.0" y2="360" stroke="#e5e7eb"/>
+<text x="80.0" y="378" text-anchor="middle">1e0</text>
+<line x1="210.0" y1="40" x2="210.0" y2="360" stroke="#e5e7eb"/>
+<text x="210.0" y="378" text-anchor="middle">1e1</text>
+<line x1="340.0" y1="40" x2="340.0" y2="360" stroke="#e5e7eb"/>
+<text x="340.0" y="378" text-anchor="middle">1e2</text>
+<line x1="470.0" y1="40" x2="470.0" y2="360" stroke="#e5e7eb"/>
+<text x="470.0" y="378" text-anchor="middle">1e3</text>
+<line x1="80" y1="360.0" x2="470" y2="360.0" stroke="#e5e7eb"/>
+<text x="72" y="364.0" text-anchor="end">1e-2</text>
+<line x1="80" y1="200.0" x2="470" y2="200.0" stroke="#e5e7eb"/>
+<text x="72" y="204.0" text-anchor="end">1e-1</text>
+<line x1="80" y1="40.0" x2="470" y2="40.0" stroke="#e5e7eb"/>
+<text x="72" y="44.0" text-anchor="end">1e0</text>
+<rect x="80" y="40" width="390" height="320" fill="none" stroke="#111"/>
+<text x="275.0" y="402" text-anchor="middle">samples per pixel</text>
+<text transform="translate(20,200.0) rotate(-90)" text-anchor="middle">RMSE (linear radiance)</text>
+<polyline fill="none" stroke="#2563eb" stroke-width="2" points="80.0,121.2 158.3,174.4 236.5,218.9 314.8,264.2 393.1,309.0"/>
+<circle cx="80.0" cy="121.2" r="3.5" fill="#2563eb"/>
+<circle cx="158.3" cy="174.4" r="3.5" fill="#2563eb"/>
+<circle cx="236.5" cy="218.9" r="3.5" fill="#2563eb"/>
+<circle cx="314.8" cy="264.2" r="3.5" fill="#2563eb"/>
+<circle cx="393.1" cy="309.0" r="3.5" fill="#2563eb"/>
+<line x1="482" y1="56" x2="504" y2="56" stroke="#2563eb" stroke-width="2"/>
+<text x="510" y="60">measured RMSE</text>
+<polyline fill="none" stroke="#dc2626" stroke-width="2" points="80.0,124.5 393.1,310.6"/>
+<circle cx="80.0" cy="124.5" r="3.5" fill="#dc2626"/>
+<circle cx="393.1" cy="310.6" r="3.5" fill="#dc2626"/>
+<line x1="482" y1="76" x2="504" y2="76" stroke="#dc2626" stroke-width="2"/>
+<text x="510" y="80">least-squares fit</text>
+<polyline fill="none" stroke="#16a34a" stroke-width="2" points="80.0,121.2 158.3,174.4 236.5,219.0 314.8,264.5 393.1,310.2"/>
+<circle cx="80.0" cy="121.2" r="3.5" fill="#16a34a"/>
+<circle cx="158.3" cy="174.4" r="3.5" fill="#16a34a"/>
+<circle cx="236.5" cy="219.0" r="3.5" fill="#16a34a"/>
+<circle cx="314.8" cy="264.5" r="3.5" fill="#16a34a"/>
+<circle cx="393.1" cy="310.2" r="3.5" fill="#16a34a"/>
+<line x1="482" y1="96" x2="504" y2="96" stroke="#16a34a" stroke-width="2"/>
+<text x="510" y="100">ref noise removed</text>
+</svg>
