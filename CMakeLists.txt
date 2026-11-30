@@ -1,5 +1,11 @@
 cmake_minimum_required(VERSION 3.24)
 
+# Default to an optimized build for single-config generators. This has to be
+# set before project(): some toolchains (MSVC) otherwise initialize it to Debug.
+if(NOT DEFINED CMAKE_BUILD_TYPE AND NOT DEFINED ENV{CMAKE_BUILD_TYPE})
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type (Debug, Release, RelWithDebInfo, MinSizeRel)")
+endif()
+
 project(Lumen
   VERSION 0.1.0
   DESCRIPTION "GPU Monte Carlo path tracer with a learned denoiser"
@@ -13,10 +19,6 @@ project(Lumen
 set(LUMEN_CUDA "AUTO" CACHE STRING "Build the CUDA back end (AUTO, ON, OFF)")
 set_property(CACHE LUMEN_CUDA PROPERTY STRINGS AUTO ON OFF)
 option(LUMEN_BUILD_TESTS "Build the unit tests" ON)
-
-if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
-  set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
-endif()
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
