@@ -79,3 +79,23 @@ epsilon is `1e-4`.
 
 ![S1 Cornell box, host renderer, 512 spp](images/s1_host_512spp.png)
 ![S2 mirror and glass, host renderer, 1024 spp](images/s2_host_1024spp.png)
+
+## GPU back end
+
+`GpuRenderer` uploads the scene once and runs one thread per pixel
+(`--backend gpu`, default blocks of 16x8). Two details matter for correctness:
+
+- **Launch splitting.** A render is split into launches of about 4M path
+  samples so no kernel runs long enough to trip the Windows GPU watchdog
+  (TDR, ~2 s). Results do not depend on the split.
+- **Summation order.** Each pixel's running sums live in global memory and
+  samples are added in sample order, exactly like the host loop, then divided
+  by `spp` on the host. With identical per-sample values the images would be
+  bit-identical; in practice nvcc contracts multiply-adds into FMAs and the
+  device math library differs from the host's in the last bits, so a few
+  paths diverge (Russian roulette and Fresnel decisions). Configure with
+  `-DLUMEN_CUDA_FMAD=OFF` to disable contraction when bisecting parity.
+
+Timing uses CUDA events around the kernel launches only (no uploads, no copies,
+no file I/O). The renderer reports the device memory held by the scene and the
+frame buffers and the peak device memory in use (NFR-2).

@@ -43,5 +43,16 @@ ctest --test-dir build --output-on-failure
 - `-DCMAKE_CUDA_ARCHITECTURES=89` is the default (Ada: RTX 4070 Ti SUPER, RTX 40-series laptops).
 - With the Visual Studio generator, pass `--config Release` to `cmake --build` and `-C Release` to `ctest`.
 
+## Rendering
+
+```
+build/apps/lumen_render --list-scenes
+build/apps/lumen_render --scene s2_mirror_glass --backend gpu --res 512 --spp 1024 --png s2.png
+build/apps/lumen_render --scene s1_cornell --backend host --res 128 --spp 64 --png-aov s1
+```
+
+`--backend host` is the serial reference renderer, `--backend gpu` the CUDA
+back end. See [docs/RENDERER.md](docs/RENDERER.md) for conventions.
+
 See [ENVIRONMENT.md](ENVIRONMENT.md) for the pinned toolchain and for
 installing `nvcc` from pip wheels without admin rights.

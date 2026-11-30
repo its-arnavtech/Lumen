@@ -16,10 +16,11 @@ if(LUMEN_HAS_CUDA)
   add_executable(lumen_gpu_tests
     test_main.cpp
     test_core_cuda.cu
+    test_gpu.cpp
   )
-  target_link_libraries(lumen_gpu_tests PRIVATE lumen CUDA::cudart)
+  target_link_libraries(lumen_gpu_tests PRIVATE lumen_gpu)
   target_include_directories(lumen_gpu_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-  foreach(group core_cuda)
+  foreach(group core_cuda gpu)
     add_test(NAME ${group} COMMAND lumen_gpu_tests ${group}.)
   endforeach()
 endif()
