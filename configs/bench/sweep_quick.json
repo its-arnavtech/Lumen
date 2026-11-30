@@ -1,0 +1,11 @@
+{
+  "description": "Small grid for checking the sweep tooling (not for results).",
+  "backends": ["gpu", "host"],
+  "scenes": ["s2_mirror_glass", "s3_triangles"],
+  "triangles": [1000, 10000],
+  "resolution": [64, 128],
+  "spp": [1, 4],
+  "repeats": 2,
+  "host_repeats": 1,
+  "host_max_paths": 20000
+}

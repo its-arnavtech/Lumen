@@ -1,0 +1,11 @@
+{
+  "description": "RQ1/RQ2 benchmark grid (PDD FR-13): back end x scene x triangle count x resolution x spp. Host cells above host_max_paths are reported as skipped (single-threaded host renders would take hours); the multithreaded CPU back end (#10) joins as backend 'cpu' when it lands.",
+  "backends": ["gpu", "host"],
+  "scenes": ["s1_cornell", "s2_mirror_glass", "s3_triangles"],
+  "triangles": [1000, 10000, 100000, 1000000],
+  "resolution": [128, 256, 512, 1024],
+  "spp": [1, 4, 16, 64],
+  "repeats": 3,
+  "host_repeats": 1,
+  "host_max_paths": 1048576
+}

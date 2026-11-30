@@ -6,6 +6,8 @@
 //   lumen_bench throughput --scene s2_mirror_glass [--res 512] [--spp 64] [--repeats 3]                       (E3)
 //   lumen_bench bvh        [--counts 1000,10000,100000,1000000] [--rays 100000] [--brute-max 100000]           (E4)
 //   lumen_bench blocks     [--scene s3_triangles --triangles 100000] [--res 512] [--spp 16]                    (#27)
+//   lumen_bench sweep      [--backends gpu,host] [--scenes ...] [--res 128,256,512] [--spp 1,4,16,64]
+//                          [--triangles 1000,...] [--repeats 3] [--host-repeats 1] [--host-max-paths N]        (#33)
 //
 // The CPU side uses the serial host renderer until the multithreaded CPU back
 // end (#10) lands; "cpu_all_threads" is reported as null until then.
@@ -15,6 +17,7 @@
 #include <cstdio>
 #include <exception>
 #include <filesystem>
+#include <memory>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -284,6 +287,88 @@ int bvh_scaling(const lumen_cli::Args& a) {
   return 0;
 }
 
+std::vector<std::string> split_strings(const std::string& s) {
+  std::vector<std::string> out;
+  std::stringstream ss(s);
+  std::string item;
+  while (std::getline(ss, item, ',')) out.push_back(item);
+  return out;
+}
+
+// ----------------------------------------------------------------------------- sweeps (RQ1, RQ2)
+// One measurement per (backend, scene, triangles, resolution, spp). The host
+// back end skips cells above --host-max-paths (they would take hours single-
+// threaded); skipped cells are still reported so the CSV shows the full grid.
+int sweep(const lumen_cli::Args& a) {
+  const std::vector<std::string> backends = split_strings(a.str("backends", "gpu,host"));
+  const std::vector<std::string> scenes = split_strings(a.str("scenes", "s2_mirror_glass,s3_triangles"));
+  const std::vector<uint32_t> spps = parse_list(a.str("spp", "1,4,16,64"));
+  const std::vector<uint32_t> resolutions = parse_list(a.str("res", "128,256,512"));
+  const std::vector<uint32_t> triangle_counts = parse_list(a.str("triangles", "1000,10000,100000,1000000"));
+  const int repeats = static_cast<int>(a.integer("repeats", 3));
+  const int host_repeats = static_cast<int>(a.integer("host-repeats", 1));
+  const uint64_t host_max_paths = static_cast<uint64_t>(a.integer("host-max-paths", 4000000));
+  for (const std::string& scene_name : scenes) {
+    const bool is_s3 = scene_name == "s3_triangles";
+    const std::vector<uint32_t> tri_list = is_s3 ? triangle_counts : std::vector<uint32_t>{0};
+    for (uint32_t tris : tri_list) {
+      BuiltinOptions bo;
+      if (is_s3) bo.triangles = tris;
+      Scene scene = make_builtin_scene(scene_name, bo);
+      scene.build_bvh();
+#if defined(LUMEN_HAS_CUDA)
+      std::unique_ptr<gpu::GpuRenderer> gpu;
+#endif
+      for (const std::string& backend : backends) {
+        for (uint32_t res : resolutions) {
+          for (uint32_t spp : spps) {
+            RenderSettings s;
+            s.width = s.height = res;
+            s.spp = spp;
+            const uint64_t paths = uint64_t(res) * res * spp;
+            std::vector<double> ms;
+            uint64_t rays = 0;
+            bool skipped = false;
+            Framebuffer fb;
+            if (backend == "host") {
+              if (paths > host_max_paths) {
+                skipped = true;
+              } else {
+                for (int r = 0; r < host_repeats; ++r) {
+                  const RenderStats st = render_host(scene.view(), s, fb);
+                  ms.push_back(st.milliseconds);
+                  rays = st.rays;
+                }
+              }
+#if defined(LUMEN_HAS_CUDA)
+            } else if (backend == "gpu") {
+              if (!gpu) gpu = std::make_unique<gpu::GpuRenderer>(scene);
+              gpu->render(s, fb);  // warm-up
+              for (int r = 0; r < repeats; ++r) {
+                const RenderStats st = gpu->render(s, fb);
+                ms.push_back(st.milliseconds);
+                rays = st.rays;
+              }
+#endif
+            } else {
+              skipped = true;
+            }
+            const Summary t = summarize(ms);
+            std::printf("{\"experiment\": \"sweep\", \"backend\": \"%s\", \"scene\": \"%s\", \"triangles\": %zu, "
+                        "\"resolution\": %u, \"spp\": %u, \"paths\": %llu, \"repeats\": %d, \"skipped\": %s, "
+                        "\"ms_median\": %.4f, \"ms_min\": %.4f, \"ms_max\": %.4f, \"rays\": %llu, \"mrays_per_s\": %.3f}\n",
+                        backend.c_str(), scene_name.c_str(), scene.triangles.size(), res, spp,
+                        static_cast<unsigned long long>(paths), backend == "host" ? host_repeats : repeats, skipped ? "true" : "false", t.median, t.lo, t.hi,
+                        static_cast<unsigned long long>(rays), skipped || t.median <= 0 ? 0.0 : rays / (t.median * 1e3));
+            std::fflush(stdout);
+          }
+        }
+      }
+    }
+  }
+  return 0;
+}
+
 // ----------------------------------------------------------------------------- #27 launch configuration
 // Kernel registers / local memory / occupancy, then render time per block shape.
 int blocks(const lumen_cli::Args& a) {
@@ -351,6 +436,7 @@ int main(int argc, char** argv) {
     if (cmd == "throughput") return throughput(args);
     if (cmd == "bvh") return bvh_scaling(args);
     if (cmd == "blocks") return blocks(args);
+    if (cmd == "sweep") return sweep(args);
     std::fprintf(stderr, "unknown command %s\n", cmd.c_str());
     return 1;
   } catch (const std::exception& e) {
