@@ -166,6 +166,9 @@ struct GpuRenderer::Impl {
   DeviceArray<Triangle> triangles;
   DeviceArray<QuadLight> lights;
   DeviceArray<Material> materials;
+  DeviceArray<BvhNode> bvh_nodes;
+  DeviceArray<uint32_t> triangle_ids;
+  uint32_t num_bvh_nodes = 0;
   DeviceArray<float> beauty, albedo, normal, depth;
   DeviceArray<unsigned long long> rays;
   cudaEvent_t start = nullptr, stop = nullptr;
@@ -245,12 +248,18 @@ GpuRenderer::GpuRenderer(const Scene& scene, const GpuOptions& options) : impl_(
   impl_->triangles.upload(scene.triangles);
   impl_->lights.upload(scene.lights);
   impl_->materials.upload(scene.materials);
+  impl_->bvh_nodes.upload(scene.bvh_nodes);
+  impl_->triangle_ids.upload(scene.triangle_ids);
+  impl_->num_bvh_nodes = static_cast<uint32_t>(scene.bvh_nodes.size());
   SceneView v = scene.view();
   v.spheres = impl_->spheres.get();
   v.planes = impl_->planes.get();
   v.triangles = impl_->triangles.get();
   v.lights = impl_->lights.get();
   v.materials = impl_->materials.get();
+  v.bvh_nodes = impl_->bvh_nodes.get();
+  v.triangle_ids = impl_->triangle_ids.get();
+  v.num_bvh_nodes = options.use_bvh ? impl_->num_bvh_nodes : 0;
   impl_->view = v;
   LUMEN_CUDA_CHECK(cudaEventCreate(&impl_->start));
   LUMEN_CUDA_CHECK(cudaEventCreate(&impl_->stop));
@@ -278,7 +287,7 @@ RenderStats GpuRenderer::render_aov(const RenderSettings& s, Framebuffer& out) {
 
 size_t GpuRenderer::scene_bytes() const {
   return impl_->spheres.bytes() + impl_->planes.bytes() + impl_->triangles.bytes() + impl_->lights.bytes() +
-         impl_->materials.bytes();
+         impl_->materials.bytes() + impl_->bvh_nodes.bytes() + impl_->triangle_ids.bytes();
 }
 
 size_t GpuRenderer::buffer_bytes() const {
@@ -289,7 +298,10 @@ size_t GpuRenderer::buffer_bytes() const {
 size_t GpuRenderer::peak_device_bytes_used() const { return impl_->peak_used; }
 
 const GpuOptions& GpuRenderer::options() const { return impl_->options; }
-void GpuRenderer::set_options(const GpuOptions& options) { impl_->options = options; }
+void GpuRenderer::set_options(const GpuOptions& options) {
+  impl_->options = options;
+  impl_->view.num_bvh_nodes = options.use_bvh ? impl_->num_bvh_nodes : 0;
+}
 
 }  // namespace gpu
 }  // namespace lumen

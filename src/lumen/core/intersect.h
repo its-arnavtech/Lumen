@@ -94,19 +94,159 @@ LUMEN_HDI bool intersect_quad(const QuadLight& q, const Ray& r, float tmin, floa
 
 // --- scene queries ----------------------------------------------------------
 
-// Brute-force closest hit over the triangle array (the BVH path is added on top
-// of this in the BVH module; this loop is also the E4 reference).
+// --- triangles: brute force and BVH -----------------------------------------
+
+LUMEN_HDI uint32_t triangle_id(const SceneView& s, uint32_t i) { return s.triangle_ids ? s.triangle_ids[i] : i; }
+
+// Closest-hit ordering shared by brute force and the BVH: smaller t wins, an
+// exact tie goes to the smaller authoring-order id. Both paths therefore pick
+// the same triangle on every ray (PoC E4 requires identical hit IDs).
+LUMEN_HDI bool closer(float t, uint32_t id, float best_t, uint32_t best_id) {
+  return t < best_t || (t == best_t && id < best_id);
+}
+
+// Admits t == tmax so exact ties reach the id rule.
+LUMEN_HDI float tie_bound(float tmax) { return tmax * 1.0000001f + 1e-30f; }
+
+// Brute-force closest triangle; on entry tmax bounds the search, on exit it
+// holds the hit distance. This loop is also the E4 reference.
 LUMEN_HDI bool closest_triangle_brute(const SceneView& s, const Ray& r, float tmin, float& tmax, uint32_t& best) {
   bool found = false;
+  uint32_t best_id = kInvalidIndex;
   for (uint32_t i = 0; i < s.num_triangles; ++i) {
     float t;
-    if (intersect_triangle(s.triangles[i], r, tmin, tmax, t)) {
-      tmax = t;
-      best = i;
-      found = true;
+    if (intersect_triangle(s.triangles[i], r, tmin, tie_bound(tmax), t)) {
+      const uint32_t id = triangle_id(s, i);
+      if (t < tmax || (found && closer(t, id, tmax, best_id))) {
+        tmax = t;
+        best = i;
+        best_id = id;
+        found = true;
+      }
     }
   }
   return found;
+}
+
+// Slab test against [tmin, tmax]; tnear receives the entry distance. The far
+// distance is padded by a few ulps so boxes that exactly bound a triangle
+// never lose it to rounding (robust traversal as in PBRT).
+LUMEN_HDI bool intersect_aabb(const Vec3& bmin, const Vec3& bmax, const Vec3& o, const Vec3& inv_d, float tmin, float tmax,
+                              float& tnear) {
+  const float tx1 = (bmin.x - o.x) * inv_d.x, tx2 = (bmax.x - o.x) * inv_d.x;
+  const float ty1 = (bmin.y - o.y) * inv_d.y, ty2 = (bmax.y - o.y) * inv_d.y;
+  const float tz1 = (bmin.z - o.z) * inv_d.z, tz2 = (bmax.z - o.z) * inv_d.z;
+  const float t0 = max_f(max_f(min_f(tx1, tx2), min_f(ty1, ty2)), max_f(min_f(tz1, tz2), tmin));
+  float t1 = min_f(min_f(max_f(tx1, tx2), max_f(ty1, ty2)), min_f(max_f(tz1, tz2), tmax));
+  t1 *= 1.0000004f;
+  tnear = t0;
+  return t0 <= t1;
+}
+
+constexpr int kBvhStackSize = 64;  // the builder caps the tree depth below this
+
+// Reciprocal direction without infinities (avoids 0 * inf = NaN in the slab test).
+LUMEN_HDI Vec3 safe_inverse(const Vec3& d) {
+  const float e = 1e-30f;
+  return Vec3(1.f / (fabsf(d.x) > e ? d.x : copysignf(e, d.x)), 1.f / (fabsf(d.y) > e ? d.y : copysignf(e, d.y)),
+              1.f / (fabsf(d.z) > e ? d.z : copysignf(e, d.z)));
+}
+
+// Ordered (near child first) traversal with a short stack.
+LUMEN_HDI bool closest_triangle_bvh(const SceneView& s, const Ray& r, float tmin, float& tmax, uint32_t& best) {
+  const Vec3 inv_d = safe_inverse(r.dir);
+  const BvhNode* nodes = s.bvh_nodes;
+  float tn;
+  if (!intersect_aabb(nodes[0].bmin, nodes[0].bmax, r.origin, inv_d, tmin, tmax, tn)) return false;
+  uint32_t stack[kBvhStackSize];
+  int sp = 0;
+  uint32_t node = 0;
+  bool found = false;
+  uint32_t best_id = kInvalidIndex;
+  for (;;) {
+    const BvhNode& n = nodes[node];
+    if (n.count > 0) {
+      for (uint32_t i = n.left_or_first; i < n.left_or_first + n.count; ++i) {
+        float t;
+        if (intersect_triangle(s.triangles[i], r, tmin, tie_bound(tmax), t)) {
+          const uint32_t id = triangle_id(s, i);
+          if (t < tmax || (found && closer(t, id, tmax, best_id))) {
+            tmax = t;
+            best = i;
+            best_id = id;
+            found = true;
+          }
+        }
+      }
+    } else {
+      uint32_t near_child = node + 1, far_child = n.left_or_first;
+      float t_near, t_far;
+      const bool hit_near =
+          intersect_aabb(nodes[near_child].bmin, nodes[near_child].bmax, r.origin, inv_d, tmin, tmax, t_near);
+      const bool hit_far = intersect_aabb(nodes[far_child].bmin, nodes[far_child].bmax, r.origin, inv_d, tmin, tmax, t_far);
+      if (hit_near && hit_far) {
+        if (t_far < t_near) {
+          const uint32_t tmp = near_child;
+          near_child = far_child;
+          far_child = tmp;
+        }
+        stack[sp++] = far_child;
+        node = near_child;
+        continue;
+      }
+      if (hit_near || hit_far) {
+        node = hit_near ? near_child : far_child;
+        continue;
+      }
+    }
+    // Pop the next subtree that can still hold a closer hit.
+    bool next = false;
+    while (sp > 0) {
+      node = stack[--sp];
+      if (intersect_aabb(nodes[node].bmin, nodes[node].bmax, r.origin, inv_d, tmin, tmax, tn)) {
+        next = true;
+        break;
+      }
+    }
+    if (!next) break;
+  }
+  return found;
+}
+
+// Any-hit traversal for shadow rays (no ordering, early exit).
+LUMEN_HDI bool any_triangle_bvh(const SceneView& s, const Ray& r, float tmin, float tmax) {
+  const Vec3 inv_d = safe_inverse(r.dir);
+  const BvhNode* nodes = s.bvh_nodes;
+  uint32_t stack[kBvhStackSize];
+  int sp = 0;
+  stack[sp++] = 0;
+  float tn, t;
+  while (sp > 0) {
+    const uint32_t idx = stack[--sp];
+    const BvhNode& n = nodes[idx];
+    if (!intersect_aabb(n.bmin, n.bmax, r.origin, inv_d, tmin, tmax, tn)) continue;
+    if (n.count > 0) {
+      for (uint32_t i = n.left_or_first; i < n.left_or_first + n.count; ++i)
+        if (intersect_triangle(s.triangles[i], r, tmin, tmax, t)) return true;
+    } else {
+      stack[sp++] = n.left_or_first;
+      stack[sp++] = idx + 1;
+    }
+  }
+  return false;
+}
+
+LUMEN_HDI bool closest_triangle(const SceneView& s, const Ray& r, float tmin, float& tmax, uint32_t& best) {
+  return s.num_bvh_nodes > 0 ? closest_triangle_bvh(s, r, tmin, tmax, best)
+                             : closest_triangle_brute(s, r, tmin, tmax, best);
+}
+
+LUMEN_HDI bool any_triangle(const SceneView& s, const Ray& r, float tmin, float tmax) {
+  if (s.num_bvh_nodes > 0) return any_triangle_bvh(s, r, tmin, tmax);
+  float t;
+  for (uint32_t i = 0; i < s.num_triangles; ++i)
+    if (intersect_triangle(s.triangles[i], r, tmin, tmax, t)) return true;
+  return false;
 }
 
 // Fills the shading frame of a hit once its kind, index and t are known.
@@ -139,7 +279,9 @@ LUMEN_HDI void finalize_hit(const SceneView& s, const Ray& r, Hit& h) {
   h.n = h.front_face ? n_out : -n_out;
 }
 
-LUMEN_HDI bool closest_hit_brute(const SceneView& s, const Ray& r, float tmin, float tmax, Hit& h) {
+// Closest hit over every primitive kind. Triangles go through the BVH when the
+// view has one; spheres, planes and lights are few and tested directly.
+LUMEN_HDI bool closest_hit(const SceneView& s, const Ray& r, float tmin, float tmax, Hit& h) {
   h.kind = kPrimNone;
   float t;
   for (uint32_t i = 0; i < s.num_spheres; ++i) {
@@ -157,7 +299,7 @@ LUMEN_HDI bool closest_hit_brute(const SceneView& s, const Ray& r, float tmin, f
     }
   }
   uint32_t tri = kInvalidIndex;
-  if (closest_triangle_brute(s, r, tmin, tmax, tri)) {
+  if (s.num_triangles > 0 && closest_triangle(s, r, tmin, tmax, tri)) {
     h.kind = kPrimTriangle;
     h.index = tri;
   }
@@ -175,27 +317,16 @@ LUMEN_HDI bool closest_hit_brute(const SceneView& s, const Ray& r, float tmin, f
 }
 
 // True if anything blocks the open segment (tmin, tmax) along the ray.
-LUMEN_HDI bool occluded_brute(const SceneView& s, const Ray& r, float tmin, float tmax) {
+LUMEN_HDI bool occluded(const SceneView& s, const Ray& r, float tmin, float tmax) {
   float t;
   for (uint32_t i = 0; i < s.num_spheres; ++i)
     if (intersect_sphere(s.spheres[i], r, tmin, tmax, t)) return true;
   for (uint32_t i = 0; i < s.num_planes; ++i)
     if (intersect_plane(s.planes[i], r, tmin, tmax, t)) return true;
-  for (uint32_t i = 0; i < s.num_triangles; ++i)
-    if (intersect_triangle(s.triangles[i], r, tmin, tmax, t)) return true;
+  if (s.num_triangles > 0 && any_triangle(s, r, tmin, tmax)) return true;
   for (uint32_t i = 0; i < s.num_lights; ++i)
     if (intersect_quad(s.lights[i], r, tmin, tmax, t)) return true;
   return false;
-}
-
-// Entry points used by the integrator. The BVH module replaces the triangle
-// loop with a tree traversal when a BVH is present.
-LUMEN_HDI bool closest_hit(const SceneView& s, const Ray& r, float tmin, float tmax, Hit& h) {
-  return closest_hit_brute(s, r, tmin, tmax, h);
-}
-
-LUMEN_HDI bool occluded(const SceneView& s, const Ray& r, float tmin, float tmax) {
-  return occluded_brute(s, r, tmin, tmax);
 }
 
 }  // namespace lumen

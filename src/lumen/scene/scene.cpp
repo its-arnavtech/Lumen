@@ -14,7 +14,21 @@ Camera OrbitSpec::camera_at(int index, int count) const {
   return Camera::look_at(pos, target, Vec3(0.f, 1.f, 0.f), vfov_degrees);
 }
 
-SceneView Scene::view() const {
+void Scene::build_bvh(const BvhBuildOptions& options) {
+  Bvh bvh = lumen::build_bvh(triangles, options);
+  std::vector<Triangle> ordered(triangles.size());
+  std::vector<uint32_t> ids(triangles.size());
+  for (size_t i = 0; i < bvh.order.size(); ++i) {
+    ordered[i] = triangles[bvh.order[i]];
+    ids[i] = triangle_ids.empty() ? bvh.order[i] : triangle_ids[bvh.order[i]];
+  }
+  triangles = std::move(ordered);
+  triangle_ids = std::move(ids);
+  bvh_nodes = std::move(bvh.nodes);
+  bvh_stats = bvh.stats;
+}
+
+SceneView Scene::view(bool use_bvh) const {
   SceneView v;
   v.spheres = spheres.data();
   v.num_spheres = static_cast<uint32_t>(spheres.size());
@@ -26,6 +40,11 @@ SceneView Scene::view() const {
   v.num_lights = static_cast<uint32_t>(lights.size());
   v.materials = materials.data();
   v.num_materials = static_cast<uint32_t>(materials.size());
+  v.triangle_ids = triangle_ids.empty() ? nullptr : triangle_ids.data();
+  if (use_bvh && !bvh_nodes.empty()) {
+    v.bvh_nodes = bvh_nodes.data();
+    v.num_bvh_nodes = static_cast<uint32_t>(bvh_nodes.size());
+  }
   v.environment = environment;
   v.camera = camera;
   return v;

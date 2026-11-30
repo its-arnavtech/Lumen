@@ -32,6 +32,7 @@ struct GpuOptions {
   // into several launches so no single kernel trips the OS watchdog (TDR on
   // Windows, about 2 s). 0 = automatic.
   uint64_t max_paths_per_launch = 0;
+  bool use_bvh = true;  // false: brute-force triangle intersection (E4 reference)
 };
 
 class GpuRenderer {

@@ -99,3 +99,29 @@ epsilon is `1e-4`.
 Timing uses CUDA events around the kernel launches only (no uploads, no copies,
 no file I/O). The renderer reports the device memory held by the scene and the
 frame buffers and the peak device memory in use (NFR-2).
+
+## BVH
+
+Triangles go through a BVH built on the host (`src/lumen/bvh/bvh.cpp`):
+binned SAH with 16 bins per axis, leaves of at most 4 triangles, depth capped
+at 60 so traversal can use a fixed 64-entry stack. Nodes are 32 bytes in
+depth-first order (left child = next node). Building reorders the scene's
+triangle array; `triangle_ids` maps it back to authoring order.
+
+Traversal (`closest_triangle_bvh` in `intersect.h`) visits the nearer child
+first and re-tests popped subtrees against the current hit distance. Shadow
+rays use an unordered any-hit walk. Spheres, planes and lights are few and
+are tested directly.
+
+**Identical hits by construction.** Closest-hit ordering is (t, authoring id)
+in both the BVH and brute force, so exact ties resolve the same way, and box
+exit distances are padded by a few ulps so a box that exactly bounds a
+triangle never loses it to rounding. `bvh.hits_identical_to_brute_force`
+checks every ray. `Scene::view(false)` and `GpuOptions::use_bvh = false` keep
+the brute-force path for PoC E4.
+
+Dev laptop, S3 random triangles: build 1.4 ms / 90 ms / 1.16 s for 1k / 100k /
+1M triangles (65.7 MB of nodes at 1M).
+
+Host-side note: MSVC turns `fminf`/`fmaxf` into library calls, so hot paths use
+`min_f`/`max_f` (plain compares on the host, hardware min/max on the GPU).

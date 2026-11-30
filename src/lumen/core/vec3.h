@@ -7,6 +7,23 @@
 
 namespace lumen {
 
+// min/max without NaN handling. MSVC compiles fminf/fmaxf to library calls;
+// these become single minss/maxss instructions on the host and min/max on the GPU.
+LUMEN_HDI float min_f(float a, float b) {
+#if defined(__CUDA_ARCH__)
+  return fminf(a, b);
+#else
+  return a < b ? a : b;
+#endif
+}
+LUMEN_HDI float max_f(float a, float b) {
+#if defined(__CUDA_ARCH__)
+  return fmaxf(a, b);
+#else
+  return a > b ? a : b;
+#endif
+}
+
 struct Vec3 {
   float x, y, z;
 
@@ -41,10 +58,10 @@ LUMEN_HDI float length_squared(const Vec3& a) { return dot(a, a); }
 LUMEN_HDI float length(const Vec3& a) { return sqrtf(dot(a, a)); }
 LUMEN_HDI Vec3 normalize(const Vec3& a) { return a * (1.f / sqrtf(dot(a, a))); }
 
-LUMEN_HDI Vec3 vmin(const Vec3& a, const Vec3& b) { return Vec3(fminf(a.x, b.x), fminf(a.y, b.y), fminf(a.z, b.z)); }
-LUMEN_HDI Vec3 vmax(const Vec3& a, const Vec3& b) { return Vec3(fmaxf(a.x, b.x), fmaxf(a.y, b.y), fmaxf(a.z, b.z)); }
-LUMEN_HDI float max_component(const Vec3& a) { return fmaxf(a.x, fmaxf(a.y, a.z)); }
-LUMEN_HDI float min_component(const Vec3& a) { return fminf(a.x, fminf(a.y, a.z)); }
+LUMEN_HDI Vec3 vmin(const Vec3& a, const Vec3& b) { return Vec3(min_f(a.x, b.x), min_f(a.y, b.y), min_f(a.z, b.z)); }
+LUMEN_HDI Vec3 vmax(const Vec3& a, const Vec3& b) { return Vec3(max_f(a.x, b.x), max_f(a.y, b.y), max_f(a.z, b.z)); }
+LUMEN_HDI float max_component(const Vec3& a) { return max_f(a.x, max_f(a.y, a.z)); }
+LUMEN_HDI float min_component(const Vec3& a) { return min_f(a.x, min_f(a.y, a.z)); }
 LUMEN_HDI float luminance(const Vec3& c) { return 0.2126f * c.x + 0.7152f * c.y + 0.0722f * c.z; }
 LUMEN_HDI bool is_black(const Vec3& c) { return c.x <= 0.f && c.y <= 0.f && c.z <= 0.f; }
 LUMEN_HDI bool finite(float v) {
