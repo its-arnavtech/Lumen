@@ -65,6 +65,9 @@ class GpuRenderer {
   // Peak device memory in use on the whole device seen during renders (NFR-2).
   size_t peak_device_bytes_used() const;
 
+  // Moves the camera without re-uploading the scene (dataset camera paths).
+  void set_camera(const Camera& camera);
+
   const GpuOptions& options() const;
   void set_options(const GpuOptions& options);
 
