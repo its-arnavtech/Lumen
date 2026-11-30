@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "lumen/core/integrator.h"
+#include "lumen/gpu/kernels.h"
 
 namespace lumen {
 namespace gpu {
@@ -61,73 +62,6 @@ class DeviceArray {
   T* ptr_ = nullptr;
   size_t count_ = 0;
 };
-
-// Accumulation buffers. Samples are added to the running sums in sample
-// order, exactly like the host renderer, so splitting a render into several
-// launches does not change the result.
-struct Accum {
-  float* beauty;  // 3 floats per pixel
-  float* albedo;
-  float* normal;
-  float* depth;   // 1 float per pixel
-};
-
-__global__ void render_kernel(SceneView scene, RenderSettings s, uint32_t first, uint32_t count, Accum acc,
-                              unsigned long long* ray_counter) {
-  const uint32_t px = blockIdx.x * blockDim.x + threadIdx.x;
-  const uint32_t py = blockIdx.y * blockDim.y + threadIdx.y;
-  if (px >= s.width || py >= s.height) return;
-  const size_t i = static_cast<size_t>(py) * s.width + px;
-
-  Vec3 sum(acc.beauty[3 * i], acc.beauty[3 * i + 1], acc.beauty[3 * i + 2]);
-  Vec3 albedo(acc.albedo[3 * i], acc.albedo[3 * i + 1], acc.albedo[3 * i + 2]);
-  Vec3 normal(acc.normal[3 * i], acc.normal[3 * i + 1], acc.normal[3 * i + 2]);
-  float depth = acc.depth[i];
-  uint32_t rays = 0;
-  for (uint32_t k = first; k < first + count; ++k) {
-    Aov aov;
-    const PathResult r = trace_path(scene, s, px, py, s.sample_offset + k, &aov);
-    sum += r.radiance;
-    albedo += aov.albedo;
-    normal += aov.normal;
-    depth += aov.depth;
-    rays += r.rays;
-  }
-  acc.beauty[3 * i] = sum.x;
-  acc.beauty[3 * i + 1] = sum.y;
-  acc.beauty[3 * i + 2] = sum.z;
-  acc.albedo[3 * i] = albedo.x;
-  acc.albedo[3 * i + 1] = albedo.y;
-  acc.albedo[3 * i + 2] = albedo.z;
-  acc.normal[3 * i] = normal.x;
-  acc.normal[3 * i + 1] = normal.y;
-  acc.normal[3 * i + 2] = normal.z;
-  acc.depth[i] = depth;
-  atomicAdd(ray_counter, static_cast<unsigned long long>(rays));
-}
-
-__global__ void aov_kernel(SceneView scene, RenderSettings s, uint32_t first, uint32_t count, Accum acc) {
-  const uint32_t px = blockIdx.x * blockDim.x + threadIdx.x;
-  const uint32_t py = blockIdx.y * blockDim.y + threadIdx.y;
-  if (px >= s.width || py >= s.height) return;
-  const size_t i = static_cast<size_t>(py) * s.width + px;
-  Vec3 albedo(acc.albedo[3 * i], acc.albedo[3 * i + 1], acc.albedo[3 * i + 2]);
-  Vec3 normal(acc.normal[3 * i], acc.normal[3 * i + 1], acc.normal[3 * i + 2]);
-  float depth = acc.depth[i];
-  for (uint32_t k = first; k < first + count; ++k) {
-    const Aov aov = trace_aov(scene, s, px, py, s.sample_offset + k);
-    albedo += aov.albedo;
-    normal += aov.normal;
-    depth += aov.depth;
-  }
-  acc.albedo[3 * i] = albedo.x;
-  acc.albedo[3 * i + 1] = albedo.y;
-  acc.albedo[3 * i + 2] = albedo.z;
-  acc.normal[3 * i] = normal.x;
-  acc.normal[3 * i + 1] = normal.y;
-  acc.normal[3 * i + 2] = normal.z;
-  acc.depth[i] = depth;
-}
 
 __global__ void debug_kernel(SceneView scene, RenderSettings s, uint32_t px, uint32_t py, uint32_t sample,
                              PathDebug* debug, PathResult* result) {
@@ -203,6 +137,8 @@ struct GpuRenderer::Impl {
     rays.allocate(1);
   }
 
+  KernelVariant variant() const { return options.kernel == Kernel::kSimple ? simple::variant() : tuned::variant(); }
+
   uint32_t samples_per_launch(const RenderSettings& s) const {
     // About 4M paths per launch keeps each kernel well under ~100 ms at the
     // throughputs we expect, far below the 2 s watchdog.
@@ -223,6 +159,9 @@ struct GpuRenderer::Impl {
     rays.zero();
     const Accum acc{beauty.get(), albedo.get(), normal.get(), depth.get()};
     const dim3 block(options.block_x, options.block_y);
+    if (options.block_x * options.block_y > variant().max_block_threads)
+      throw std::runtime_error("block of " + std::to_string(options.block_x * options.block_y) +
+                               " threads exceeds the kernel limit of " + std::to_string(variant().max_block_threads));
     const dim3 grid((s.width + block.x - 1) / block.x, (s.height + block.y - 1) / block.y);
     const uint32_t chunk = samples_per_launch(s);
 
@@ -294,15 +233,17 @@ GpuRenderer::~GpuRenderer() {
 
 RenderStats GpuRenderer::render(const RenderSettings& s, Framebuffer& out) {
   Impl& im = *impl_;
+  const KernelVariant v = im.variant();
   return im.run(s, out, false, [&](dim3 grid, dim3 block, uint32_t first, uint32_t count, const Accum& acc) {
-    render_kernel<<<grid, block>>>(im.view, s, first, count, acc, im.rays.get());
+    v.launch_render(grid, block, im.view, s, first, count, acc, im.rays.get());
   });
 }
 
 RenderStats GpuRenderer::render_aov(const RenderSettings& s, Framebuffer& out) {
   Impl& im = *impl_;
+  const KernelVariant v = im.variant();
   return im.run(s, out, true, [&](dim3 grid, dim3 block, uint32_t first, uint32_t count, const Accum& acc) {
-    aov_kernel<<<grid, block>>>(im.view, s, first, count, acc);
+    v.launch_aov(grid, block, im.view, s, first, count, acc);
   });
 }
 
@@ -356,6 +297,35 @@ size_t GpuRenderer::buffer_bytes() const {
 }
 
 size_t GpuRenderer::peak_device_bytes_used() const { return impl_->peak_used; }
+
+KernelInfo GpuRenderer::kernel_info() const {
+  KernelInfo k;
+  const KernelVariant v = impl_->variant();
+  cudaFuncAttributes attr;
+  LUMEN_CUDA_CHECK(cudaFuncGetAttributes(&attr, v.render_symbol));
+  k.registers = attr.numRegs;
+  k.local_bytes = attr.localSizeBytes;
+  k.max_threads_per_block = attr.maxThreadsPerBlock;
+  int dev = 0;
+  cudaDeviceProp p;
+  LUMEN_CUDA_CHECK(cudaGetDevice(&dev));
+  LUMEN_CUDA_CHECK(cudaGetDeviceProperties(&p, dev));
+  // Smallest block (multiple of a warp) that reaches the best occupancy.
+  int best_threads = 0;
+  for (int b = 32; b <= std::min(k.max_threads_per_block, v.max_block_threads); b += 32) {
+    int blocks_per_sm = 0;
+    LUMEN_CUDA_CHECK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&blocks_per_sm, v.render_symbol, b, 0));
+    if (blocks_per_sm * b > best_threads) {
+      best_threads = blocks_per_sm * b;
+      k.suggested_block = b;
+    }
+  }
+  k.min_grid = p.multiProcessorCount * (k.suggested_block ? best_threads / k.suggested_block : 0);
+  const int block = impl_->options.block_x * impl_->options.block_y;
+  LUMEN_CUDA_CHECK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&k.max_active_blocks_per_sm, v.render_symbol, block, 0));
+  k.occupancy = static_cast<float>(k.max_active_blocks_per_sm * block) / static_cast<float>(p.maxThreadsPerMultiProcessor);
+  return k;
+}
 
 void GpuRenderer::set_camera(const Camera& camera) { impl_->view.camera = camera; }
 

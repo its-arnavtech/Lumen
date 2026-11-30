@@ -26,8 +26,25 @@ struct DeviceInfo {
 bool available();
 DeviceInfo device_info();
 
+// Static properties of the compiled path-tracing kernel (#27).
+struct KernelInfo {
+  int registers = 0;          // per thread
+  size_t local_bytes = 0;     // per thread (stack arrays and register spills)
+  int max_threads_per_block = 0;
+  int suggested_block = 0;    // cudaOccupancyMaxPotentialBlockSize
+  int min_grid = 0;
+  int max_active_blocks_per_sm = 0;  // at the current block size
+  float occupancy = 0.f;      // active warps / max warps per SM at the current block size
+};
+
+enum class Kernel {
+  kTuned,   // read-only vector loads, 64-register cap; blocks of at most 128 threads (#27)
+  kSimple,  // plain loads, no register cap: the reference kernel (PDD R2)
+};
+
 struct GpuOptions {
-  int block_x = 16;  // threads per block = block_x * block_y
+  Kernel kernel = Kernel::kTuned;
+  int block_x = 16;  // threads per block = block_x * block_y (at most 128 for the tuned kernel)
   int block_y = 8;
   // Upper bound on path samples per kernel launch. Long renders are split
   // into several launches so no single kernel trips the OS watchdog (TDR on
@@ -64,6 +81,9 @@ class GpuRenderer {
   size_t buffer_bytes() const;
   // Peak device memory in use on the whole device seen during renders (NFR-2).
   size_t peak_device_bytes_used() const;
+
+  // Register, local memory and occupancy figures for the render kernel.
+  KernelInfo kernel_info() const;
 
   // Moves the camera without re-uploading the scene (dataset camera paths).
   void set_camera(const Camera& camera);
