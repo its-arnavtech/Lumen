@@ -1,8 +1,8 @@
 // Serial host renderer: the reference implementation and test oracle.
 //
 // Single-threaded on purpose: it is the simplest possible loop around the
-// shared integrator. The multithreaded CPU back end (#10) parallelizes the
-// same loop and must produce bit-identical images.
+// shared integrator. The multithreaded CPU back end (cpu_render.h) parallelizes
+// the same loop and produces bit-identical images.
 #pragma once
 
 #include "lumen/core/integrator.h"

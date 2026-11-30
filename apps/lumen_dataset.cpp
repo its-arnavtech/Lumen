@@ -2,7 +2,7 @@
 //
 //   lumen_dataset --scene s1_cornell --out data/toy --frames 0:10 --total-frames 60 --res 256
 //                 [--seeds 8] [--noisy-spp 1] [--ref-spp 2048] [--aov-spp 16] [--base-seed 1000]
-//                 [--backend gpu|host] [--skip-existing]
+//                 [--backend gpu|cpu|host] [--threads N] [--skip-existing]
 //
 // For every frame f in [A, B) of an N-frame orbit around the scene:
 //   <out>/<scene>/<f:04d>/albedo.exr normal.exr depth.exr   one anti-aliased AOV pass (aov_spp samples)
@@ -22,6 +22,7 @@
 
 #include "cli.h"
 #include "lumen/io/exr.h"
+#include "lumen/render/cpu_render.h"
 #include "lumen/render/host_render.h"
 #include "lumen/scene/loader.h"
 #include "lumen/version.h"
@@ -60,11 +61,13 @@ void parse_range(const std::string& s, uint32_t& a, uint32_t& b) {
 
 class Renderer {
  public:
-  Renderer(const Scene& scene, const std::string& backend) : scene_(scene), backend_(backend) {
+  Renderer(const Scene& scene, const std::string& backend, int cpu_threads = 0)
+      : scene_(scene), backend_(backend) {
+    cpu_.threads = cpu_threads;
 #if defined(LUMEN_HAS_CUDA)
     if (backend == "gpu") gpu_ = std::make_unique<gpu::GpuRenderer>(scene_);
 #endif
-    if (backend != "host" && backend != "gpu") throw std::runtime_error("unknown back end " + backend);
+    if (backend != "host" && backend != "cpu" && backend != "gpu") throw std::runtime_error("unknown back end " + backend);
 #if !defined(LUMEN_HAS_CUDA)
     if (backend == "gpu") throw std::runtime_error("this build has no CUDA back end");
 #endif
@@ -79,18 +82,21 @@ class Renderer {
 #if defined(LUMEN_HAS_CUDA)
     if (gpu_) return gpu_->render(s, fb);
 #endif
+    if (backend_ == "cpu") return render_cpu(scene_.view(), s, fb, cpu_);
     return render_host(scene_.view(), s, fb);
   }
   RenderStats aov(const RenderSettings& s, Framebuffer& fb) {
 #if defined(LUMEN_HAS_CUDA)
     if (gpu_) return gpu_->render_aov(s, fb);
 #endif
+    if (backend_ == "cpu") return render_aov_cpu(scene_.view(), s, fb, cpu_);
     return render_aov_host(scene_.view(), s, fb);
   }
 
  private:
   Scene scene_;
   std::string backend_;
+  CpuOptions cpu_;
 #if defined(LUMEN_HAS_CUDA)
   std::unique_ptr<gpu::GpuRenderer> gpu_;
 #endif
@@ -110,7 +116,7 @@ int main(int argc, char** argv) {
     if (a.has("help") || !a.has("scene") || !a.has("out")) {
       std::printf("usage: lumen_dataset --scene NAME --out DIR --frames A:B --total-frames N [--res WxH]\n"
                   "       [--seeds 8] [--noisy-spp 1] [--ref-spp 2048] [--aov-spp 16] [--base-seed 1000]\n"
-                  "       [--max-depth 8] [--rr-depth 3] [--backend gpu|host] [--skip-existing]\n"
+                  "       [--max-depth 8] [--rr-depth 3] [--backend gpu|cpu|host] [--threads N] [--skip-existing]\n"
                   "       [--triangles N --scene-seed K] [--name LABEL] [--static-camera]   (see the header of apps/lumen_dataset.cpp)\n");
       return a.has("help") ? 0 : 1;
     }
@@ -141,7 +147,7 @@ int main(int argc, char** argv) {
     s.max_depth = static_cast<uint32_t>(a.integer("max-depth", 8));
     s.rr_depth = static_cast<uint32_t>(a.integer("rr-depth", 3));
 
-    Renderer renderer(scene, backend);
+    Renderer renderer(scene, backend, static_cast<int>(a.integer("threads", 0)));
     for (uint32_t f = first; f < last; ++f) {
       const std::string dir = (std::filesystem::path(out) / scene.name / frame_dir_name(f)).string();
       const std::string marker = (std::filesystem::path(dir) / "frame.json").string();

@@ -9,8 +9,8 @@
 //   lumen_bench sweep      [--backends gpu,host] [--scenes ...] [--res 128,256,512] [--spp 1,4,16,64]
 //                          [--triangles 1000,...] [--repeats 3] [--host-repeats 1] [--host-max-paths N]        (#33)
 //
-// The CPU side uses the serial host renderer until the multithreaded CPU back
-// end (#10) lands; "cpu_all_threads" is reported as null until then.
+// The CPU side: "host" / "cpu_1_thread" is the serial reference renderer, "cpu" /
+// "cpu_all_threads" the multithreaded CPU back end (#10, --threads N to cap it).
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -24,6 +24,7 @@
 
 #include "cli.h"
 #include "lumen/io/exr.h"
+#include "lumen/render/cpu_render.h"
 #include "lumen/render/host_render.h"
 #include "lumen/render/metrics.h"
 #include "lumen/scene/builtin.h"
@@ -207,9 +208,20 @@ int throughput(const lumen_cli::Args& a) {
     }
     report("cpu_1_thread", ms, rays);
   }
-  std::printf("{\"experiment\": \"e3\", \"scene\": \"%s\", \"backend\": \"cpu_all_threads\", \"note\": "
-              "\"pending the multithreaded CPU back end (#10)\"}\n",
-              name.c_str());
+  if (backends.find("host") != std::string::npos || backends.find("cpu") != std::string::npos) {
+    CpuOptions co;
+    co.threads = static_cast<int>(a.integer("threads", 0));
+    Framebuffer fb;
+    std::vector<double> ms;
+    uint64_t rays = 0;
+    for (int r = 0; r < repeats; ++r) {
+      const RenderStats st = render_cpu(scene.view(), s, fb, co);
+      ms.push_back(st.milliseconds);
+      rays = st.rays;
+    }
+    // Row name says how many threads ran, so a capped run cannot pass as "all threads".
+    report(co.threads > 0 ? ("cpu_" + std::to_string(co.threads) + "_threads").c_str() : "cpu_all_threads", ms, rays);
+  }
   return 0;
 }
 
@@ -308,6 +320,8 @@ int sweep(const lumen_cli::Args& a) {
   const int repeats = static_cast<int>(a.integer("repeats", 3));
   const int host_repeats = static_cast<int>(a.integer("host-repeats", 1));
   const uint64_t host_max_paths = static_cast<uint64_t>(a.integer("host-max-paths", 4000000));
+  const uint64_t cpu_max_paths = static_cast<uint64_t>(a.integer("cpu-max-paths", host_max_paths));
+  const int cpu_threads = static_cast<int>(a.integer("threads", 0));
   for (const std::string& scene_name : scenes) {
     const bool is_s3 = scene_name == "s3_triangles";
     const std::vector<uint32_t> tri_list = is_s3 ? triangle_counts : std::vector<uint32_t>{0};
@@ -330,7 +344,20 @@ int sweep(const lumen_cli::Args& a) {
             uint64_t rays = 0;
             bool skipped = false;
             Framebuffer fb;
-            if (backend == "host") {
+            if (backend == "cpu") {
+              // Multithreaded CPU back end: same skip rule, but it affords much more.
+              if (paths > cpu_max_paths) {
+                skipped = true;
+              } else {
+                CpuOptions co;
+                co.threads = cpu_threads;
+                for (int r = 0; r < host_repeats; ++r) {
+                  const RenderStats st = render_cpu(scene.view(), s, fb, co);
+                  ms.push_back(st.milliseconds);
+                  rays = st.rays;
+                }
+              }
+            } else if (backend == "host") {
               if (paths > host_max_paths) {
                 skipped = true;
               } else {
@@ -358,7 +385,7 @@ int sweep(const lumen_cli::Args& a) {
                         "\"resolution\": %u, \"spp\": %u, \"paths\": %llu, \"repeats\": %d, \"skipped\": %s, "
                         "\"ms_median\": %.4f, \"ms_min\": %.4f, \"ms_max\": %.4f, \"rays\": %llu, \"mrays_per_s\": %.3f}\n",
                         backend.c_str(), scene_name.c_str(), scene.triangles.size(), res, spp,
-                        static_cast<unsigned long long>(paths), backend == "host" ? host_repeats : repeats, skipped ? "true" : "false", t.median, t.lo, t.hi,
+                        static_cast<unsigned long long>(paths), backend == "gpu" ? repeats : host_repeats, skipped ? "true" : "false", t.median, t.lo, t.hi,
                         static_cast<unsigned long long>(rays), skipped || t.median <= 0 ? 0.0 : rays / (t.median * 1e3));
             std::fflush(stdout);
           }

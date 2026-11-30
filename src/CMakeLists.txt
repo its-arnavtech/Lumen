@@ -12,10 +12,25 @@ add_library(lumen STATIC
   lumen/scene/loader.cpp
   lumen/bvh/bvh.cpp
   lumen/render/host_render.cpp
+  lumen/render/cpu_render.cpp
   lumen/io/png.cpp
   lumen/io/exr.cpp
 )
 target_link_libraries(lumen PUBLIC lumen_core)
+
+# Multithreaded CPU back end (FR-3): OpenMP when available, std::thread otherwise.
+option(LUMEN_OPENMP "Use OpenMP for the CPU back end (falls back to std::thread when not found)" ON)
+if(LUMEN_OPENMP)
+  find_package(OpenMP COMPONENTS CXX)
+endif()
+if(OpenMP_CXX_FOUND)
+  target_link_libraries(lumen PUBLIC OpenMP::OpenMP_CXX)
+  message(STATUS "Lumen: CPU back end uses OpenMP")
+else()
+  find_package(Threads REQUIRED)
+  target_link_libraries(lumen PUBLIC Threads::Threads)
+  message(STATUS "Lumen: CPU back end uses std::thread")
+endif()
 
 # CUDA back end (FR-4): same shared core, compiled by nvcc.
 if(LUMEN_HAS_CUDA)

@@ -11,6 +11,7 @@
 #include "cli.h"
 #include "lumen/io/exr.h"
 #include "lumen/io/png.h"
+#include "lumen/render/cpu_render.h"
 #include "lumen/render/host_render.h"
 #include "lumen/scene/loader.h"
 #include "lumen/version.h"
@@ -28,7 +29,10 @@ void usage() {
       "  --scene NAME          built-in scene (--list-scenes to see them)\n"
       "  --triangles N         S3 triangle count (default 1000)\n"
       "  --scene-seed K        S3 layout seed (default 1)\n"
-      "  --backend host|gpu    renderer back end (host = serial reference, gpu = CUDA)\n"
+      "  --backend host|cpu|gpu  renderer back end (host = serial reference, cpu = multithreaded,\n"
+      "                        gpu = CUDA)\n"
+      "  --threads N           CPU back end threads (default: all; 1 = single-thread benchmark)\n"
+      "  --progress            print render progress to stderr (CPU back end)\n"
       "  --res WxH | --width W --height H   (default 256x256)\n"
       "  --spp N               samples per pixel (default 16)\n"
       "  --seed S              random stream (default 0)\n"
@@ -55,9 +59,10 @@ void usage() {
 
 int main(int argc, char** argv) {
   try {
-    lumen_cli::Args args(argc, argv, {"no-nee", "no-bvh", "json", "list-scenes", "version", "help"});
+    lumen_cli::Args args(argc, argv, {"no-nee", "no-bvh", "json", "list-scenes", "version", "help", "progress"});
     if (args.has("version")) {
       std::printf("lumen %s (cuda: %s)\n", version_string(), built_with_cuda() ? "yes" : "no");
+      std::printf("cpu back end: %d threads, %s\n", cpu_default_threads(), cpu_threading_backend());
 #if defined(LUMEN_HAS_CUDA)
       if (gpu::available()) {
         const gpu::DeviceInfo d = gpu::device_info();
@@ -117,10 +122,19 @@ int main(int argc, char** argv) {
     const std::string backend = args.str("backend", "host");
     Framebuffer fb;
     RenderStats st;
+    int cpu_threads = 1;
     if (backend == "host") {
       st = render_host(scene.view(use_bvh), s, fb);
+    } else if (backend == "cpu") {
+      CpuOptions co;
+      co.threads = static_cast<int>(args.integer("threads", 0));
+      cpu_threads = co.threads > 0 ? co.threads : cpu_default_threads();
+      if (args.has("progress"))
+        co.progress = [](double f) { std::fprintf(stderr, "\rrendering %3.0f%%%s", 100.0 * f, f >= 1.0 ? "\n" : ""); };
+      st = render_cpu(scene.view(use_bvh), s, fb, co);
 #if defined(LUMEN_HAS_CUDA)
     } else if (backend == "gpu") {
+      cpu_threads = 0;  // not a CPU render
       gpu::GpuOptions go;
       go.use_bvh = use_bvh;
       go.kernel = args.str("kernel", "tuned") == "simple" ? gpu::Kernel::kSimple : gpu::Kernel::kTuned;
@@ -139,12 +153,13 @@ int main(int argc, char** argv) {
     }
 
     if (args.has("json")) {
-      std::printf("{\"scene\": \"%s\", \"backend\": \"%s\", \"width\": %d, \"height\": %d, \"spp\": %u, \"seed\": %u, "
-                  "\"ms\": %.3f, \"rays\": %llu, \"mrays_per_s\": %.3f}\n",
-                  scene.name.c_str(), backend.c_str(), w, h, s.spp, s.seed, st.milliseconds,
+      std::printf("{\"scene\": \"%s\", \"backend\": \"%s\", \"threads\": %d, \"width\": %d, \"height\": %d, \"spp\": %u, "
+                  "\"seed\": %u, \"ms\": %.3f, \"rays\": %llu, \"mrays_per_s\": %.3f}\n",
+                  scene.name.c_str(), backend.c_str(), cpu_threads, w, h, s.spp, s.seed, st.milliseconds,
                   static_cast<unsigned long long>(st.rays), st.mrays_per_second());
     } else {
-      std::printf("%s [%s] %dx%d, %u spp: %.1f ms, %.1f Mrays, %.1f Mrays/s\n", scene.name.c_str(), backend.c_str(), w, h,
+      const std::string label = backend == "cpu" ? "cpu x" + std::to_string(cpu_threads) : backend;
+      std::printf("%s [%s] %dx%d, %u spp: %.1f ms, %.1f Mrays, %.1f Mrays/s\n", scene.name.c_str(), label.c_str(), w, h,
                   s.spp, st.milliseconds, st.rays / 1e6, st.mrays_per_second());
     }
 
