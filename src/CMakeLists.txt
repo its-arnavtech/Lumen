@@ -9,5 +9,7 @@ add_library(lumen STATIC
   lumen/version.cpp
   lumen/scene/scene.cpp
   lumen/scene/builtin.cpp
+  lumen/render/host_render.cpp
+  lumen/io/png.cpp
 )
 target_link_libraries(lumen PUBLIC lumen_core)

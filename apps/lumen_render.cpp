@@ -1,18 +1,124 @@
-// lumen_render: command-line front end for the Lumen renderer.
-// The rendering back ends are added by the shared-core and GPU issues; this
-// bootstrap version only reports the build configuration.
+// lumen_render: render one image of a scene with a chosen back end.
+//
+//   lumen_render --scene s1_cornell --backend host --res 256 --spp 64 --png out.png
+//
+// Prints a summary line (or a JSON object with --json) with render time and
+// ray throughput. Timing excludes file I/O.
 #include <cstdio>
-#include <cstring>
+#include <exception>
+#include <string>
 
+#include "cli.h"
+#include "lumen/io/png.h"
+#include "lumen/render/host_render.h"
+#include "lumen/scene/builtin.h"
 #include "lumen/version.h"
 
+using namespace lumen;
+
+namespace {
+
+void usage() {
+  std::printf(
+      "usage: lumen_render --scene NAME [options]\n"
+      "  --scene NAME          built-in scene (--list-scenes to see them)\n"
+      "  --triangles N         S3 triangle count (default 1000)\n"
+      "  --scene-seed K        S3 layout seed (default 1)\n"
+      "  --backend host        renderer back end (host = serial reference)\n"
+      "  --res WxH | --width W --height H   (default 256x256)\n"
+      "  --spp N               samples per pixel (default 16)\n"
+      "  --seed S              random stream (default 0)\n"
+      "  --max-depth D         maximum bounces (default 8)\n"
+      "  --rr-depth R          Russian roulette from bounce R (default 3)\n"
+      "  --clamp C             clamp sample luminance (default off)\n"
+      "  --no-nee              BSDF sampling only\n"
+      "  --frame I --frames N  use frame I of the scene's N-frame orbit camera\n"
+      "  --png PATH            tonemapped beauty preview\n"
+      "  --png-aov PREFIX      albedo/normal/depth previews (PREFIX_albedo.png, ...)\n"
+      "  --exposure STOPS      preview exposure (default 0)\n"
+      "  --json                print stats as JSON\n"
+      "  --list-scenes, --version\n");
+}
+
+}  // namespace
+
 int main(int argc, char** argv) {
-  for (int i = 1; i < argc; ++i) {
-    if (std::strcmp(argv[i], "--version") == 0) {
-      std::printf("lumen %s (cuda: %s)\n", lumen::version_string(), lumen::built_with_cuda() ? "yes" : "no");
+  try {
+    lumen_cli::Args args(argc, argv, {"no-nee", "json", "list-scenes", "version", "help"});
+    if (args.has("version")) {
+      std::printf("lumen %s (cuda: %s)\n", version_string(), built_with_cuda() ? "yes" : "no");
       return 0;
     }
+    if (args.has("list-scenes")) {
+      for (const auto& n : builtin_scene_names()) std::printf("%s\n", n.c_str());
+      return 0;
+    }
+    if (args.has("help") || !args.has("scene")) {
+      usage();
+      return args.has("help") ? 0 : 1;
+    }
+
+    BuiltinOptions bo;
+    bo.triangles = static_cast<uint32_t>(args.integer("triangles", 1000));
+    bo.seed = static_cast<uint32_t>(args.integer("scene-seed", 1));
+    Scene scene = make_builtin_scene(args.str("scene"), bo);
+    if (args.has("frame")) {
+      scene.camera = scene.orbit.camera_at(static_cast<int>(args.integer("frame", 0)),
+                                           static_cast<int>(args.integer("frames", 1)));
+    }
+
+    int w = 256, h = 256;
+    if (args.has("res")) lumen_cli::parse_resolution(args.str("res"), w, h);
+    w = static_cast<int>(args.integer("width", w));
+    h = static_cast<int>(args.integer("height", h));
+
+    RenderSettings s;
+    s.width = static_cast<uint32_t>(w);
+    s.height = static_cast<uint32_t>(h);
+    s.spp = static_cast<uint32_t>(args.integer("spp", 16));
+    s.seed = static_cast<uint32_t>(args.integer("seed", 0));
+    s.max_depth = static_cast<uint32_t>(args.integer("max-depth", 8));
+    s.rr_depth = static_cast<uint32_t>(args.integer("rr-depth", 3));
+    s.clamp = static_cast<float>(args.real("clamp", 0.0));
+    if (args.has("no-nee")) s.flags |= kFlagNoNee;
+
+    const std::string backend = args.str("backend", "host");
+    Framebuffer fb;
+    RenderStats st;
+    if (backend == "host") {
+      st = render_host(scene.view(), s, fb);
+    } else {
+      std::fprintf(stderr, "unknown or unavailable back end: %s\n", backend.c_str());
+      return 1;
+    }
+
+    if (args.has("json")) {
+      std::printf("{\"scene\": \"%s\", \"backend\": \"%s\", \"width\": %d, \"height\": %d, \"spp\": %u, \"seed\": %u, "
+                  "\"ms\": %.3f, \"rays\": %llu, \"mrays_per_s\": %.3f}\n",
+                  scene.name.c_str(), backend.c_str(), w, h, s.spp, s.seed, st.milliseconds,
+                  static_cast<unsigned long long>(st.rays), st.mrays_per_second());
+    } else {
+      std::printf("%s [%s] %dx%d, %u spp: %.1f ms, %.1f Mrays, %.1f Mrays/s\n", scene.name.c_str(), backend.c_str(), w, h,
+                  s.spp, st.milliseconds, st.rays / 1e6, st.mrays_per_second());
+    }
+
+    const float exposure = static_cast<float>(args.real("exposure", 0.0));
+    if (args.has("png")) {
+      const auto px = tonemap_srgb8(fb.beauty.data(), fb.pixel_count(), exposure);
+      if (!write_png_rgb8(args.str("png"), w, h, px.data())) throw std::runtime_error("cannot write " + args.str("png"));
+    }
+    if (args.has("png-aov")) {
+      const std::string p = args.str("png-aov");
+      const auto a = tonemap_srgb8(fb.albedo.data(), fb.pixel_count(), 0.f);
+      const auto n = normals_to_rgb8(fb.normal.data(), fb.pixel_count());
+      const auto d = grey_to_rgb8(fb.depth.data(), fb.pixel_count());
+      if (!write_png_rgb8(p + "_albedo.png", w, h, a.data()) || !write_png_rgb8(p + "_normal.png", w, h, n.data()) ||
+          !write_png_rgb8(p + "_depth.png", w, h, d.data()))
+        throw std::runtime_error("cannot write AOV previews " + p);
+    }
+    return 0;
+  } catch (const std::exception& e) {
+    std::fprintf(stderr, "error: %s\n", e.what());
+    return 1;
   }
-  std::printf("lumen %s\nusage: lumen_render --version\n", lumen::version_string());
-  return 0;
 }
