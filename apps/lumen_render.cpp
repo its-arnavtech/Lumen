@@ -40,6 +40,8 @@ void usage() {
       "  --kernel tuned|simple GPU kernel variant (default tuned)\n"
       "  --block WxH           GPU block shape (default 16x8)\n"
       "  --frame I --frames N  use frame I of the scene's N-frame orbit camera\n"
+      "  --aperture R          thin-lens aperture radius (default 0 = pinhole)\n"
+      "  --focus D             focus distance (default: distance to the look-at point)\n"
       "  --exr PATH            beauty as half-float EXR\n"
       "  --out-dir DIR         DIR/beauty.exr, albedo.exr, normal.exr, depth.exr\n"
       "  --png PATH            tonemapped beauty preview\n"
@@ -84,6 +86,9 @@ int main(int argc, char** argv) {
       scene.camera = scene.orbit.camera_at(static_cast<int>(args.integer("frame", 0)),
                                            static_cast<int>(args.integer("frames", 1)));
     }
+    // Thin lens (FR-18): aperture radius and focus distance in scene units.
+    if (args.has("aperture")) scene.camera.lens_radius = static_cast<float>(args.real("aperture", 0.0));
+    if (args.has("focus")) scene.camera.focus_distance = static_cast<float>(args.real("focus", 1.0));
 
     const bool use_bvh = !args.has("no-bvh");
     if (use_bvh) scene.build_bvh();

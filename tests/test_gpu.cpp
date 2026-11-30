@@ -188,3 +188,24 @@ TEST(gpu, tuned_and_simple_kernels_agree) {
   CHECK(threw);
   CHECK(r.kernel_info().registers <= 64);
 }
+
+TEST(gpu, glossy_and_depth_of_field_match_host) {
+  SceneBuilder b("glossy_dof");
+  b.add_plane(Vec3(0, 1, 0), Vec3(0.f), b.add_material(make_checker(Vec3(0.8f), Vec3(0.2f), 2.f)));
+  b.add_sphere(Vec3(-0.6f, 0.5f, 0.f), 0.5f, b.add_material(make_glossy(Vec3(0.95f, 0.7f, 0.3f), 0.3f)));
+  b.add_sphere(Vec3(0.7f, 0.5f, -1.5f), 0.5f, b.add_material(make_glossy(Vec3(0.9f), 0.05f)));
+  b.add_quad_light(Vec3(-1, 3, -1), Vec3(2, 0, 0), Vec3(0, 0, 2), Vec3(6.f));
+  b.set_environment(Vec3(0.2f));
+  Camera cam = Camera::look_at(Vec3(0, 1.2f, 3.5f), Vec3(-0.6f, 0.5f, 0.f), Vec3(0, 1, 0), 40.f);
+  cam.lens_radius = 0.1f;
+  b.set_camera(cam);
+  Scene scene = b.build();
+  scene.build_bvh();
+  const RenderSettings s = settings(64, 48, 32);
+  Framebuffer host, dev;
+  render_host(scene.view(), s, host);
+  gpu::GpuRenderer r(scene);
+  r.render(s, dev);
+  const double mae = mae_fraction(dev.beauty, host.beauty);
+  CHECK_MSG(mae < 0.01, "glossy + DoF GPU vs host MAE " + std::to_string(100 * mae) + "%");
+}
