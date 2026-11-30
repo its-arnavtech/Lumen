@@ -3,6 +3,7 @@
 
     python tools/run_poc.py e2 e3 e4            # PoC sizes (several minutes)
     python tools/run_poc.py e4 --quick          # small smoke run
+    python tools/run_poc.py --summarize         # rebuild the summary from results/eN/latest.csv
 
 Each experiment calls build/apps/lumen_bench, which prints one JSON object per
 measurement. This driver adds the environment block (commit, GPU, driver,
@@ -126,11 +127,16 @@ def fmt(v, digits=3):
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("experiments", nargs="+", choices=["e2", "e3", "e4"])
+    ap.add_argument("experiments", nargs="*", help="e2, e3 and/or e4")
     ap.add_argument("--bin-dir", type=Path, default=REPO / "build" / "apps")
     ap.add_argument("--out", type=Path, default=REPO / "results")
     ap.add_argument("--quick", action="store_true", help="small sizes for a smoke run (not PoC numbers)")
+    ap.add_argument("--summarize", action="store_true", help="rebuild the summary from the latest CSVs")
     args = ap.parse_args()
+    if args.summarize:
+        return summarize_from_csv(args.out)
+    if not args.experiments or any(e not in ("e2", "e3", "e4") for e in args.experiments):
+        ap.error("name experiments from e2, e3, e4, or pass --summarize")
 
     bench = find_bench(args.bin_dir)
     env = capture_env.capture()
@@ -219,7 +225,8 @@ def write_summary(path: Path, results: dict, env: dict, stamp: str, quick: bool)
                 "yes (100%)" if r["mismatches_bvh_vs_brute"] == 0 else f"NO ({r['mismatches_bvh_vs_brute']} differ)")
             lines.append(f"| {r['triangles']:,} | {r['build_ms']:.1f} | {r['bvh_bytes'] / 1e6:.2f} | "
                          f"{r['host_bvh_ns_per_ray']:.0f} | {fmt(r['host_brute_ns_per_ray'], 0)} | "
-                         f"{fmt(r['host_speedup'], 1)}x | {same} | {r['gpu_bvh_ns_per_ray']:.2f} |")
+                         f"{fmt(r['host_speedup'], 1)}{'x' if r['host_speedup'] > 0 else ''} | {same} | "
+                         f"{r['gpu_bvh_ns_per_ray']:.2f} |")
         at100k = [r for r in results["e4"] if r["triangles"] == 100000]
         if at100k:
             r = at100k[0]
@@ -229,6 +236,33 @@ def write_summary(path: Path, results: dict, env: dict, stamp: str, quick: bool)
         lines += ["![time per ray](e4/time_per_ray.svg)", ""]
     path.write_text("\n".join(lines) + "\n")
     print(f"wrote {rel(path)}")
+
+
+def _number(v: str):
+    for cast in (int, float):
+        try:
+            return cast(v)
+        except ValueError:
+            pass
+    return {"True": True, "False": False}.get(v, v)
+
+
+def summarize_from_csv(out: Path) -> int:
+    results, env, stamp = {}, None, None
+    for name in ("e2", "e3", "e4"):
+        path = out / name / "latest.csv"
+        if not path.exists():
+            continue
+        with path.open() as f:
+            rows = [{k: _number(v) for k, v in r.items() if v != ""} for r in csv.DictReader(f)]
+        results[name] = rows
+        env = env or {k: rows[0].get(k) for k in ENV_FIELDS}
+        stamp = stamp or rows[0]["date"]
+    if not results:
+        raise SystemExit(f"no latest.csv under {out}")
+    env["commit"] = str(env["commit"])
+    write_summary(out / "poc_e2_e4_summary.md", results, env, str(stamp), quick=False)
+    return 0
 
 
 if __name__ == "__main__":
