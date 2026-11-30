@@ -253,6 +253,10 @@ def write_summary(path: Path, f: dict, rows: list[dict], slope: float, se: float
         "## Notes", "",
         "- Images pass through half-float EXR files (relative step 2^-11, about 5e-4 at radiance 1); that is well below the RMSE values above "
         "and unbiased for the furnace mean.",
+        f"- Every S0 pixel is within {max(1.0 - f['pixel_min'], f['pixel_max'] - 1.0):.1e} of 1.0, i.e. within the image format's resolution: with albedo 1 and a uniform "
+        "environment the estimator has no variance on this scene, so part A tests energy conservation and normalisation, not noise; part B tests convergence.",
+        f"- This run used the `{args.backend}` back end only. " + ("The GPU back end was not exercised; run `python tools/run_e1.py --backend gpu` on a CUDA machine."
+                                                              if args.backend != "gpu" else "The CPU back end was not exercised in this run."),
         "- RMSE is of unclamped linear radiance, so single fireflies at low spp are included; that is intended (the metric sees them).",
         "- Raw rows: `furnace_latest.csv`, `rmse_latest.csv` (each row carries the commit hash and environment block).",
         "- If this fails, nothing downstream is trusted until it is fixed (issue #11).", "",
