@@ -13,6 +13,9 @@
 #include "lumen/render/host_render.h"
 #include "lumen/scene/builtin.h"
 #include "lumen/version.h"
+#if defined(LUMEN_HAS_CUDA)
+#include "lumen/gpu/gpu_render.h"
+#endif
 
 using namespace lumen;
 
@@ -47,6 +50,15 @@ int main(int argc, char** argv) {
     lumen_cli::Args args(argc, argv, {"no-nee", "json", "list-scenes", "version", "help"});
     if (args.has("version")) {
       std::printf("lumen %s (cuda: %s)\n", version_string(), built_with_cuda() ? "yes" : "no");
+#if defined(LUMEN_HAS_CUDA)
+      if (gpu::available()) {
+        const gpu::DeviceInfo d = gpu::device_info();
+        std::printf("gpu: %s (sm_%d%d, %d SMs, %.1f GiB), driver %d, runtime %d\n", d.name.c_str(), d.sm_major,
+                    d.sm_minor, d.multiprocessors, d.total_bytes / 1073741824.0, d.driver_version, d.runtime_version);
+      } else {
+        std::printf("gpu: no CUDA device available\n");
+      }
+#endif
       return 0;
     }
     if (args.has("list-scenes")) {
@@ -87,6 +99,11 @@ int main(int argc, char** argv) {
     RenderStats st;
     if (backend == "host") {
       st = render_host(scene.view(), s, fb);
+#if defined(LUMEN_HAS_CUDA)
+    } else if (backend == "gpu") {
+      gpu::GpuRenderer renderer(scene);
+      st = renderer.render(s, fb);
+#endif
     } else {
       std::fprintf(stderr, "unknown or unavailable back end: %s\n", backend.c_str());
       return 1;

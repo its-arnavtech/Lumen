@@ -13,3 +13,15 @@ add_library(lumen STATIC
   lumen/io/png.cpp
 )
 target_link_libraries(lumen PUBLIC lumen_core)
+
+# CUDA back end (FR-4): same shared core, compiled by nvcc.
+if(LUMEN_HAS_CUDA)
+  option(LUMEN_CUDA_FMAD "Allow nvcc to contract multiply-add into FMA (faster; host/device results differ in the last bits)" ON)
+  add_library(lumen_gpu STATIC
+    lumen/gpu/gpu_render.cu
+  )
+  target_link_libraries(lumen_gpu PUBLIC lumen CUDA::cudart_static)
+  target_compile_options(lumen_gpu PRIVATE
+    $<$<COMPILE_LANGUAGE:CUDA>:--expt-relaxed-constexpr -lineinfo>
+    $<$<AND:$<COMPILE_LANGUAGE:CUDA>,$<NOT:$<BOOL:${LUMEN_CUDA_FMAD}>>>:--fmad=false>)
+endif()

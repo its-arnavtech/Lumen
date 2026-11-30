@@ -1,0 +1,120 @@
+// GPU back end (#4): agreement with the host reference renderer.
+#include <cmath>
+#include <string>
+
+#include "lumen/gpu/gpu_render.h"
+#include "lumen/render/host_render.h"
+#include "lumen/scene/builtin.h"
+#include "test_framework.h"
+
+using namespace lumen;
+
+namespace {
+
+RenderSettings settings(uint32_t w, uint32_t h, uint32_t spp) {
+  RenderSettings s;
+  s.width = w;
+  s.height = h;
+  s.spp = spp;
+  return s;
+}
+
+double mean_of(const std::vector<float>& v) {
+  double s = 0;
+  for (float x : v) s += x;
+  return s / static_cast<double>(v.size());
+}
+
+// Mean absolute error as a fraction of the mean pixel value (PoC E2 metric).
+double mae_fraction(const std::vector<float>& a, const std::vector<float>& ref) {
+  double err = 0;
+  for (size_t i = 0; i < a.size(); ++i) err += std::fabs(double(a[i]) - ref[i]);
+  return err / static_cast<double>(a.size()) / mean_of(ref);
+}
+
+}  // namespace
+
+TEST(gpu, device_present) {
+  CHECK(gpu::available());
+  const gpu::DeviceInfo d = gpu::device_info();
+  CHECK(!d.name.empty());
+  CHECK(d.sm_major >= 5);
+}
+
+TEST(gpu, white_furnace_s0) {
+  const Scene scene = make_s0_furnace();
+  gpu::GpuRenderer r(scene);
+  Framebuffer fb;
+  r.render(settings(128, 128, 64), fb);
+  const double m = mean_of(fb.beauty);
+  CHECK_MSG(std::fabs(m - 1.0) < 1e-3, "GPU furnace mean " + std::to_string(m));
+}
+
+TEST(gpu, matches_host_reference) {
+  for (const char* name : {"s1_cornell", "s2_mirror_glass", "s4_unseen"}) {
+    const Scene scene = make_builtin_scene(name);
+    const RenderSettings s = settings(64, 64, 64);
+    Framebuffer host, dev;
+    const RenderStats hs = render_host(scene.view(), s, host);
+    gpu::GpuRenderer r(scene);
+    const RenderStats gs = r.render(s, dev);
+    const double mae = mae_fraction(dev.beauty, host.beauty);
+    CHECK_MSG(mae < 0.01, std::string(name) + " MAE " + std::to_string(100 * mae) + "% of mean");
+    CHECK_MSG(mae_fraction(dev.normal, host.normal) < 1e-3, name);
+    CHECK_MSG(std::fabs(double(gs.rays) - double(hs.rays)) / double(hs.rays) < 0.01,
+              std::string(name) + " ray counts " + std::to_string(gs.rays) + " vs " + std::to_string(hs.rays));
+  }
+}
+
+TEST(gpu, launch_splitting_does_not_change_the_image) {
+  const Scene scene = make_s2_mirror_glass();
+  const RenderSettings s = settings(48, 40, 24);
+  Framebuffer one, many;
+  gpu::GpuOptions o;
+  o.max_paths_per_launch = 1ull << 40;  // everything in one launch
+  gpu::GpuRenderer r(scene, o);
+  r.render(s, one);
+  o.max_paths_per_launch = 48 * 40 * 5;  // 5 samples per launch, last launch partial
+  r.set_options(o);
+  r.render(s, many);
+  CHECK(one.beauty == many.beauty);
+  CHECK(one.albedo == many.albedo);
+  CHECK(one.depth == many.depth);
+}
+
+TEST(gpu, deterministic_and_seeded) {
+  const Scene scene = make_s1_cornell();
+  gpu::GpuRenderer r(scene);
+  RenderSettings s = settings(32, 32, 8);
+  Framebuffer a, b, c;
+  r.render(s, a);
+  r.render(s, b);
+  s.seed = 3;
+  r.render(s, c);
+  CHECK(a.beauty == b.beauty);
+  CHECK(a.beauty != c.beauty);
+}
+
+TEST(gpu, aov_pass_matches_beauty_pass) {
+  const Scene scene = make_s4_unseen();
+  gpu::GpuRenderer r(scene);
+  Framebuffer beauty, aov;
+  r.render(settings(40, 30, 3), beauty);
+  r.render_aov(settings(40, 30, 3), aov);
+  CHECK(beauty.normal == aov.normal);
+  CHECK(beauty.depth == aov.depth);
+}
+
+TEST(gpu, odd_resolutions_and_memory_report) {
+  const Scene scene = make_s1_cornell();
+  gpu::GpuRenderer r(scene);
+  Framebuffer fb;
+  r.render(settings(37, 19, 2), fb);  // not a multiple of the block size
+  CHECK(fb.width == 37 && fb.height == 19);
+  bool any_lit = false;
+  for (float v : fb.beauty) any_lit = any_lit || v > 0.f;
+  CHECK(any_lit);
+  CHECK(r.scene_bytes() > 0);
+  CHECK(r.buffer_bytes() >= 37u * 19u * 10u * sizeof(float));
+  CHECK(r.peak_device_bytes_used() > 0);
+}
