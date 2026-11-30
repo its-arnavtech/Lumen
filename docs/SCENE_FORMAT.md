@@ -113,12 +113,36 @@ data or an OBJ reference:
 | Key | |
 | --- | --- |
 | `vertices`, `triangles` | inline mesh: points and `[i, j, k]` zero-based vertex indices |
-| `obj` | path of an OBJ file, relative to the scene file (OBJ import lands with #32; until then this key is rejected with a clear error) |
+| `obj` | path of an OBJ file, relative to the scene file (see [OBJ import](#obj-import)) |
 | `scale` | a number or `[sx, sy, sz]`, applied first (a negative factor mirrors the mesh; winding is corrected) |
 | `rotate` | `[rx, ry, rz]` degrees, applied about x, then y, then z |
 | `translate` | applied last |
 
 Give `obj` or `vertices` + `triangles`, not both. Zero-area triangles are dropped.
+
+### OBJ import
+
+`"obj": "meshes/bunny.obj"` loads a Wavefront OBJ (`src/lumen/scene/obj.*`,
+FR-17). The importer reads geometry only:
+
+| OBJ | Handling |
+| --- | --- |
+| `v x y z [w]` | positions (a `w` or colour columns are ignored) |
+| `f` with `v`, `v/vt`, `v//vn` or `v/vt/vn` corners | faces; indices are 1-based, negative indices count back from the vertices defined so far |
+| polygons (4 or more corners) | triangulated by ear clipping in the polygon's plane, so concave faces work; a degenerate or self-intersecting polygon falls back to a fan |
+| `vn` | parsed and validated, then dropped: the renderer shades with geometric normals |
+| `vt`, `o`, `g`, `s`, `usemtl`, `mtllib`, `l`, `p`, ... | skipped. **Materials never come from the OBJ**: the mesh entry's `material` binds one scene material to the whole mesh |
+
+Winding must be counter-clockwise from outside (the usual OBJ convention); a
+mesh exported inside-out renders glass inverted, which `"scale": [-1, 1, 1]`
+does not fix (mirroring corrects its own winding flip only).
+A file is read once per scene, so several `meshes` entries can instance one
+OBJ with different transforms and materials. Errors name the JSON path and the
+OBJ line:
+
+```
+scene.json:9:19: $.meshes[0].obj: meshes/bad.obj:3: face uses vertex 3 but only 2 vertices are defined before it
+```
 
 ## Lights
 

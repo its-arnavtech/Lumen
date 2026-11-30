@@ -15,7 +15,7 @@ quality do the GPU and the AI denoiser each buy us? See the
 | Path | Contents |
 | --- | --- |
 | `src/lumen/core/` | Shared core compiled for host and device (`__host__ __device__`): math, RNG, camera, intersection, BSDFs, integrator |
-| `src/lumen/scene/` | In-memory scene, scene builder, built-in PoC scenes, JSON scene loader and exporter |
+| `src/lumen/scene/` | In-memory scene, scene builder, built-in PoC scenes, JSON scene loader and exporter, OBJ import |
 | `src/lumen/bvh/` | BVH construction (host) |
 | `src/lumen/io/` | Half-float EXR reader/writer |
 | `src/lumen/render/` | Host reference renderer, multithreaded CPU back end |

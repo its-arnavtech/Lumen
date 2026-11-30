@@ -11,6 +11,7 @@
 
 #include "lumen/scene/json.h"
 #include "lumen/scene/mesh.h"
+#include "lumen/scene/obj.h"
 
 namespace lumen {
 
@@ -69,6 +70,7 @@ class SceneReader {
   std::string default_name_;
   std::unique_ptr<SceneBuilder> builder_;
   std::map<std::string, uint32_t> material_ids_;
+  std::map<std::string, MeshData> obj_cache_;
   uint32_t material_count_ = 0;
 
   [[noreturn]] void fail(const std::string& path, const Value& at, const std::string& msg) const {
@@ -380,10 +382,21 @@ class SceneReader {
     }
   }
 
-  // Replaced by the OBJ importer in #32.
-  MeshData load_obj_reference(const Value& v, const std::string& path) const {
-    (void)string_value(v, path);
-    fail(path, v, "OBJ import is not available in this build (see issue #32)");
+  // OBJ files are read once per scene and reused when several meshes share one.
+  MeshData load_obj_reference(const Value& v, const std::string& path) {
+    const std::string rel = string_value(v, path);
+    if (rel.empty()) fail(path, v, "the OBJ path must not be empty");
+    const bool absolute = rel[0] == '/' || rel[0] == '\\' || (rel.size() > 1 && rel[1] == ':');
+    const std::string full = (absolute || base_dir_.empty()) ? rel : base_dir_ + "/" + rel;
+    auto it = obj_cache_.find(full);
+    if (it != obj_cache_.end()) return it->second;
+    try {
+      MeshData mesh = load_obj(full);
+      obj_cache_[full] = mesh;
+      return mesh;
+    } catch (const std::exception& e) {
+      fail(path, v, e.what());
+    }
   }
 
   void read_lights(const Value& root) {
