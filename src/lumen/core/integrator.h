@@ -40,6 +40,22 @@ struct PathResult {
   uint32_t rays;  // camera + bounce + shadow rays traced
 };
 
+// Per-vertex record of one path, for bisecting CPU/GPU differences (PoC E2).
+constexpr int kMaxDebugVertices = 16;
+struct PathVertex {
+  uint32_t kind;     // PrimKind of the hit, kPrimNone for a miss
+  uint32_t index;    // primitive index (authoring id for triangles)
+  float t;           // hit distance
+  Vec3 p, n;         // hit point and oriented normal
+  Vec3 throughput;   // path throughput arriving at this vertex
+  Vec3 radiance;     // radiance accumulated before this vertex
+  uint32_t rng_dim;  // random dimensions consumed before this vertex
+};
+struct PathDebug {
+  uint32_t count = 0;
+  PathVertex v[kMaxDebugVertices];
+};
+
 LUMEN_HDI float power_heuristic(float a, float b) {
   const float a2 = a * a, b2 = b * b;
   return a2 + b2 > 0.f ? a2 / (a2 + b2) : 0.f;
@@ -88,7 +104,7 @@ LUMEN_HDI Aov trace_aov(const SceneView& scene, const RenderSettings& s, uint32_
 
 // Traces one path. If aov != nullptr it receives the first-hit AOVs.
 LUMEN_HDI PathResult trace_path(const SceneView& scene, const RenderSettings& s, uint32_t px, uint32_t py,
-                                uint32_t sample, Aov* aov) {
+                                uint32_t sample, Aov* aov, PathDebug* debug = nullptr) {
   Sampler rng(pixel_index(s, px, py), sample, s.seed);
   Ray ray = primary_ray(scene, s, px, py, rng);
 
@@ -104,7 +120,19 @@ LUMEN_HDI PathResult trace_path(const SceneView& scene, const RenderSettings& s,
   for (uint32_t depth = 0;; ++depth) {
     Hit hit;
     ++rays;
-    if (!closest_hit(scene, ray, 0.f, kInfinity, hit)) {
+    const bool found = closest_hit(scene, ray, 0.f, kInfinity, hit);
+    if (debug && debug->count < static_cast<uint32_t>(kMaxDebugVertices)) {
+      PathVertex& v = debug->v[debug->count++];
+      v.kind = found ? hit.kind : static_cast<uint32_t>(kPrimNone);
+      v.index = !found ? kInvalidIndex : (hit.kind == kPrimTriangle ? triangle_id(scene, hit.index) : hit.index);
+      v.t = found ? hit.t : kInfinity;
+      v.p = found ? hit.p : Vec3(0.f);
+      v.n = found ? hit.n : Vec3(0.f);
+      v.throughput = throughput;
+      v.radiance = L;
+      v.rng_dim = rng.dim;
+    }
+    if (!found) {
       if (depth == 0 && aov) *aov = make_aov(scene, nullptr);
       L += throughput * scene.environment;
       break;

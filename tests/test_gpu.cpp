@@ -137,3 +137,25 @@ TEST(gpu, bvh_matches_brute_force_and_host) {
   const double mae = mae_fraction(dev_bvh.beauty, host_bvh.beauty);
   CHECK_MSG(mae < 0.01, "GPU vs host (BVH) MAE " + std::to_string(100 * mae) + "%");
 }
+
+TEST(gpu, debug_path_matches_host) {
+  Scene scene = make_s1_cornell();
+  scene.build_bvh();
+  gpu::GpuRenderer r(scene);
+  const RenderSettings s = settings(64, 64, 4);
+  int compared = 0, identical_routes = 0;
+  for (uint32_t k = 0; k < 32; ++k) {
+    const uint32_t px = (k * 13) % 64, py = (k * 29) % 64;
+    PathDebug hd, gd;
+    Aov aov;
+    const PathResult hr = trace_path(scene.view(), s, px, py, k % 4, &aov, &hd);
+    const PathResult gr = r.debug_path(s, px, py, k % 4, gd);
+    ++compared;
+    bool same = hd.count == gd.count && hr.rays == gr.rays;
+    for (uint32_t i = 0; same && i < hd.count; ++i)
+      same = hd.v[i].kind == gd.v[i].kind && hd.v[i].index == gd.v[i].index && length(hd.v[i].p - gd.v[i].p) < 1e-4f;
+    identical_routes += same;
+  }
+  // Diffuse-only scene: every sampled path should follow the same route on both.
+  CHECK_MSG(identical_routes == compared, std::to_string(identical_routes) + " of " + std::to_string(compared));
+}

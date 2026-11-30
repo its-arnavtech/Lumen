@@ -9,6 +9,7 @@
 #include "lumen/io/exr.h"
 #include "lumen/io/half.h"
 #include "lumen/render/host_render.h"
+#include "lumen/render/metrics.h"
 #include "lumen/scene/builtin.h"
 #include "test_framework.h"
 
@@ -124,4 +125,18 @@ TEST(io, frame_layout_matches_data_contract) {
   CHECK(n.width == 32 && n.height == 24 && n.has("R") && n.has("G") && n.has("B"));
   CHECK(d.has("Z") && d.channels.size() == 1);
   CHECK(d.channels.at("Z")[100] == quantize(fb.depth[100]));
+}
+
+TEST(io, compare_metrics) {
+  const std::vector<float> ref = {1.f, 2.f, 3.f, 2.f};
+  const std::vector<float> same = ref, off = {1.1f, 2.f, 2.9f, 2.f};
+  const ImageDiff d0 = compare_images(same, ref);
+  CHECK_NEAR(d0.mae, 0.0, 0);
+  CHECK(std::isinf(d0.psnr));
+  const ImageDiff d1 = compare_images(off, ref);
+  CHECK_NEAR(d1.mean_ref, 2.0, 1e-9);
+  CHECK_NEAR(d1.mae, 0.05, 1e-6);
+  CHECK_NEAR(d1.mae_fraction, 0.025, 1e-6);
+  CHECK_NEAR(d1.rmse, std::sqrt(0.005), 1e-6);
+  CHECK_NEAR(d1.psnr, 10.0 * std::log10(1.0 / 0.005), 1e-3);
 }
