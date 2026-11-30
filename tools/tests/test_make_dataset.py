@@ -91,6 +91,22 @@ class DatasetTests(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(r.stdout.count("identical"), 2)
 
+        r = self.run_driver("--report", "--checksums")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        rep = json.loads((self.out / "report.json").read_text())
+        self.assertEqual((rep["frames_done"], rep["frames_expected"]), (4, 4))
+        self.assertGreater(rep["bytes"], 0)
+        sums = (self.out / "SHA256SUMS").read_text().splitlines()
+        self.assertIn("manifest.json", " ".join(sums))
+        self.assertEqual(sum(".exr" in line for line in sums), 4 * 6)
+
+    def test_emit_jobs(self):
+        r = self.run_driver("--emit-jobs", "3")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        lines = r.stdout.strip().splitlines()
+        self.assertEqual(len(lines), 3)
+        self.assertTrue(lines[2].endswith("--shard 2/3"))
+
 
 if __name__ == "__main__":
     unittest.main()

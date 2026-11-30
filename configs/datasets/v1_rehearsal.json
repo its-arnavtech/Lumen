@@ -1,0 +1,41 @@
+{
+  "name": "v1_rehearsal",
+  "description": "Rehearsal of the v1 render at its real settings (512x512, 8 seeds, 2048-spp reference) with built-in stand-ins for the dataset scenes: S1 for cornell, S2 for mirror_glass, S3 with 100k triangles for mesh_cluster, S4 for a held-out scene. Measures per-frame GPU cost for the v1 budget and exercises sharding, reports and checksums.",
+  "resolution": [
+    512,
+    512
+  ],
+  "noisy_spp": 1,
+  "seeds": 8,
+  "ref_spp": 2048,
+  "aov_spp": 16,
+  "base_seed": 20000,
+  "max_depth": 8,
+  "rr_depth": 3,
+  "scenes": {
+    "s1_cornell": {
+      "frames": 4
+    },
+    "s2_mirror_glass": {
+      "frames": 4
+    },
+    "s3_triangles": {
+      "frames": 4,
+      "triangles": 100000
+    },
+    "s4_unseen": {
+      "frames": 4
+    }
+  },
+  "split": {
+    "train": [
+      "s1_cornell",
+      "s2_mirror_glass",
+      "s3_triangles"
+    ],
+    "val": [],
+    "test": [
+      "s4_unseen"
+    ]
+  }
+}
