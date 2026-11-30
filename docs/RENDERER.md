@@ -42,6 +42,7 @@ a hard limit.
 | Mirror | delta reflection | tint = `albedo` |
 | Glass | delta, Fresnel-weighted choice of reflection or refraction | exact dielectric Fresnel, total internal reflection, radiance scaled by `(eta_i/eta_t)^2` on refraction |
 | Emissive | absorbs | emission added with full weight (not light-sampled) |
+| Glossy (FR-18) | GGX visible-normal sampling, NEE + MIS | Trowbridge-Reitz D, height-correlated Smith G2, Schlick Fresnel with F0 = `albedo`; `alpha = roughness^2`, floored at 0.02 |
 | Quad light | NEE + MIS | one-sided, emits towards `cross(edge_u, edge_v)`, opaque from both sides |
 
 Any surface can also carry `emission` (two-sided, not light-sampled), which
@@ -149,3 +150,28 @@ String attributes record provenance (`lumenScene`, `lumenBackend`,
 - Python: `tools/lumen_exr.py` (NumPy only): `read_rgb`, `read_channel`, `write_rgb`, ...
 - CLI: `lumen_exr info FILE...` prints channels, ranges, NaN/Inf counts and attributes;
   `lumen_render --exr PATH` / `--out-dir DIR` write renders.
+
+## Glossy material and depth of field (FR-18)
+
+**GGX.** Single-scattering microfacet reflection: it never gains energy (VNDF
+sample weights are `F * G2 / G1 <= 1`) but loses some at high roughness, as
+the model should. Directional albedo with F0 = 1 matches a hemisphere
+quadrature of the same model (0.998 at roughness 0.2, 0.92-0.84 at 0.5,
+0.42-0.65 at 0.9, and the closed form `1 - ln 2` for alpha = 1 at normal
+incidence; `ggx.directional_albedo_matches_reference`). Alpha is floored at
+0.02 (roughness ~0.14): narrower lobes lose float precision when the half
+vector is recomputed from `wo + wi`, which would break the MIS weights. Use
+the mirror material for perfect reflection. The albedo AOV of a glossy surface
+is its F0.
+
+**Thin lens.** `Camera::lens_radius` (aperture radius) and
+`Camera::focus_distance` (distance to the plane in focus, measured along each
+ray's direction through the pixel). Every lens sample of a pixel converges on
+the same focal-plane point (`dof.thin_lens_rays_converge_on_the_focal_plane`).
+A zero radius is a pinhole and consumes no random numbers.
+`lumen_render --aperture 0.12 --focus 4.3`.
+
+**Scene-file fields** (for the JSON loader, #9): material
+`{"type": "glossy", "albedo": [r, g, b], "roughness": r}`; camera
+`"aperture_radius"` and `"focus_distance"` (the default focus is the distance to
+`look_at`).
