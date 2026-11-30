@@ -118,3 +118,22 @@ TEST(gpu, odd_resolutions_and_memory_report) {
   CHECK(r.buffer_bytes() >= 37u * 19u * 10u * sizeof(float));
   CHECK(r.peak_device_bytes_used() > 0);
 }
+
+TEST(gpu, bvh_matches_brute_force_and_host) {
+  Scene scene = make_s3_triangles(20000, 1);
+  scene.build_bvh();
+  RenderSettings s = settings(64, 64, 16);
+  Framebuffer host_bvh, dev_bvh, dev_brute;
+  render_host(scene.view(true), s, host_bvh);
+  gpu::GpuOptions o;
+  gpu::GpuRenderer r(scene, o);
+  r.render(s, dev_bvh);
+  o.use_bvh = false;
+  r.set_options(o);
+  r.render(s, dev_brute);
+  // Same hits on the device whether or not the BVH is used.
+  CHECK(dev_bvh.normal == dev_brute.normal);
+  CHECK(dev_bvh.depth == dev_brute.depth);
+  const double mae = mae_fraction(dev_bvh.beauty, host_bvh.beauty);
+  CHECK_MSG(mae < 0.01, "GPU vs host (BVH) MAE " + std::to_string(100 * mae) + "%");
+}

@@ -47,7 +47,7 @@ void usage() {
 
 int main(int argc, char** argv) {
   try {
-    lumen_cli::Args args(argc, argv, {"no-nee", "json", "list-scenes", "version", "help"});
+    lumen_cli::Args args(argc, argv, {"no-nee", "no-bvh", "json", "list-scenes", "version", "help"});
     if (args.has("version")) {
       std::printf("lumen %s (cuda: %s)\n", version_string(), built_with_cuda() ? "yes" : "no");
 #if defined(LUMEN_HAS_CUDA)
@@ -79,6 +79,15 @@ int main(int argc, char** argv) {
                                            static_cast<int>(args.integer("frames", 1)));
     }
 
+    const bool use_bvh = !args.has("no-bvh");
+    if (use_bvh) scene.build_bvh();
+    if (use_bvh && scene.has_bvh() && !args.has("json")) {
+      const BvhStats& b = scene.bvh_stats;
+      std::printf("bvh: %zu triangles, %u nodes, %u leaves, depth %u, max leaf %u, SAH cost %.1f, %.1f ms, %.2f MB\n",
+                  scene.triangles.size(), b.nodes, b.leaves, b.max_depth, b.max_leaf_size, b.sah_cost, b.build_ms,
+                  b.bytes / 1e6);
+    }
+
     int w = 256, h = 256;
     if (args.has("res")) lumen_cli::parse_resolution(args.str("res"), w, h);
     w = static_cast<int>(args.integer("width", w));
@@ -98,10 +107,12 @@ int main(int argc, char** argv) {
     Framebuffer fb;
     RenderStats st;
     if (backend == "host") {
-      st = render_host(scene.view(), s, fb);
+      st = render_host(scene.view(use_bvh), s, fb);
 #if defined(LUMEN_HAS_CUDA)
     } else if (backend == "gpu") {
-      gpu::GpuRenderer renderer(scene);
+      gpu::GpuOptions go;
+      go.use_bvh = use_bvh;
+      gpu::GpuRenderer renderer(scene, go);
       st = renderer.render(s, fb);
 #endif
     } else {

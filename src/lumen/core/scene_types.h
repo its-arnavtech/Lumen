@@ -106,6 +106,16 @@ struct QuadLight {
   Vec3 emission;
 };
 
+// Flattened BVH node (32 bytes), depth-first layout. Interior node: the left
+// child is the next node in the array and `left_or_first` is the right child.
+// Leaf: `count` > 0 triangles starting at `left_or_first`.
+struct BvhNode {
+  Vec3 bmin;
+  uint32_t left_or_first;
+  Vec3 bmax;
+  uint32_t count;
+};
+
 struct SceneView {
   const Sphere* spheres = nullptr;
   uint32_t num_spheres = 0;
@@ -117,6 +127,12 @@ struct SceneView {
   uint32_t num_lights = 0;
   const Material* materials = nullptr;
   uint32_t num_materials = 0;
+  // Triangle BVH. num_bvh_nodes == 0 means brute force. triangle_ids maps the
+  // (BVH-ordered) triangle array back to authoring order; it breaks exact-t
+  // ties so the BVH and brute force always report the same triangle.
+  const BvhNode* bvh_nodes = nullptr;
+  uint32_t num_bvh_nodes = 0;
+  const uint32_t* triangle_ids = nullptr;
   Vec3 environment{0.f, 0.f, 0.f};  // constant radiance seen by escaping rays
   Camera camera;
 };

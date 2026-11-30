@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "lumen/bvh/bvh.h"
 #include "lumen/core/scene_types.h"
 
 namespace lumen {
@@ -35,8 +36,18 @@ class Scene {
   Camera camera;
   OrbitSpec orbit;
 
-  // Non-owning view for the renderers; valid while this Scene is alive and unmodified.
-  SceneView view() const;
+  // Triangle BVH (empty until build_bvh()). Building reorders `triangles`;
+  // triangle_ids[i] is the authoring-order index of triangles[i].
+  std::vector<BvhNode> bvh_nodes;
+  std::vector<uint32_t> triangle_ids;
+  BvhStats bvh_stats;
+
+  void build_bvh(const BvhBuildOptions& options = {});
+  bool has_bvh() const { return !bvh_nodes.empty(); }
+
+  // Non-owning view for the renderers; valid while this Scene is alive and
+  // unmodified. use_bvh = false forces brute-force triangle intersection.
+  SceneView view(bool use_bvh = true) const;
 
   size_t primitive_count() const { return spheres.size() + planes.size() + triangles.size() + lights.size(); }
 };
