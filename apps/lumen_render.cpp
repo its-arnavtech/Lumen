@@ -26,7 +26,7 @@ namespace {
 void usage() {
   std::printf(
       "usage: lumen_render --scene NAME [options]\n"
-      "  --scene NAME          built-in scene (--list-scenes to see them)\n"
+      "  --scene NAME          built-in scene (--list-scenes) or a path to a .json scene file\n"
       "  --triangles N         S3 triangle count (default 1000)\n"
       "  --scene-seed K        S3 layout seed (default 1)\n"
       "  --backend host|cpu|gpu  renderer back end (host = serial reference, cpu = multithreaded,\n"

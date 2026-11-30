@@ -15,7 +15,7 @@ quality do the GPU and the AI denoiser each buy us? See the
 | Path | Contents |
 | --- | --- |
 | `src/lumen/core/` | Shared core compiled for host and device (`__host__ __device__`): math, RNG, camera, intersection, BSDFs, integrator |
-| `src/lumen/scene/` | In-memory scene, scene builder, built-in PoC scenes |
+| `src/lumen/scene/` | In-memory scene, scene builder, built-in PoC scenes, JSON scene loader and exporter |
 | `src/lumen/bvh/` | BVH construction (host) |
 | `src/lumen/io/` | Half-float EXR reader/writer |
 | `src/lumen/render/` | Host reference renderer, multithreaded CPU back end |
@@ -58,6 +58,7 @@ the CUDA back end. See [docs/RENDERER.md](docs/RENDERER.md) for conventions.
 | Doc | Topic |
 | --- | --- |
 | [docs/RENDERER.md](docs/RENDERER.md) | estimator, materials, AOV conventions, BVH, EXR files |
+| [docs/SCENE_FORMAT.md](docs/SCENE_FORMAT.md) | JSON scene file format, `lumen_scene` tool |
 | [docs/CPU_BACKEND.md](docs/CPU_BACKEND.md) | multithreaded CPU back end, thread scaling, limits |
 | [docs/DATASET.md](docs/DATASET.md), [docs/DATASET_V1.md](docs/DATASET_V1.md) | dataset generator, toy set, dataset v1 plan and budget |
 | [docs/GPU_PERFORMANCE.md](docs/GPU_PERFORMANCE.md) | GPU profile, optimizations, benchmark sweeps |
