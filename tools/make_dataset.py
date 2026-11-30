@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import filecmp
+import hashlib
 import json
 import random
 import subprocess
@@ -201,6 +202,48 @@ def verify(tool: Path, cfg: dict, out: Path, backend: str, count: int) -> bool:
     return ok
 
 
+def report(cfg: dict, out: Path) -> dict:
+    """Completion, GPU time and disk use, from the frame.json files on disk."""
+    rep = {"name": cfg["name"], "scenes": {}, "frames_expected": 0, "frames_done": 0, "gpu_hours": 0.0,
+           "wall_hours": 0.0, "bytes": 0}
+    for scene, sc in cfg["scenes"].items():
+        n = int(sc["frames"])
+        done, ms, wall, size = 0, 0.0, 0.0, 0
+        for f in range(n):
+            d = out / scene / f"{f:04d}"
+            marker = d / "frame.json"
+            if marker.exists():
+                info = json.loads(marker.read_text())
+                done += 1
+                ms += info.get("render_ms", 0.0)
+                wall += info.get("wall_ms", 0.0)
+            if d.exists():
+                size += sum(p.stat().st_size for p in d.iterdir() if p.is_file())
+        rep["scenes"][scene] = {"frames": n, "done": done, "gpu_hours": ms / 3.6e6, "bytes": size,
+                                "mean_gpu_s_per_frame": ms / 1e3 / done if done else None}
+        rep["frames_expected"] += n
+        rep["frames_done"] += done
+        rep["gpu_hours"] += ms / 3.6e6
+        rep["wall_hours"] += wall / 3.6e6
+        rep["bytes"] += size
+    return rep
+
+
+def write_checksums(out: Path) -> Path:
+    """SHA256SUMS over every file in the dataset (sha256sum -c compatible)."""
+    lines = []
+    for p in sorted(out.rglob("*")):
+        if p.is_file() and p.name != "SHA256SUMS":
+            h = hashlib.sha256()
+            with p.open("rb") as f:
+                for block in iter(lambda: f.read(1 << 20), b""):
+                    h.update(block)
+            lines.append(f"{h.hexdigest()}  {p.relative_to(out).as_posix()}")
+    path = out / "SHA256SUMS"
+    path.write_text("\n".join(lines) + "\n")
+    return path
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--config", type=Path, required=True)
@@ -213,9 +256,30 @@ def main() -> int:
     ap.add_argument("--shard", default="0/1", help="i/n: render every n-th chunk starting at i (queue jobs)")
     ap.add_argument("--no-skip", action="store_true", help="re-render frames that already exist")
     ap.add_argument("--verify", type=int, default=0, metavar="N", help="regenerate N frames and compare bytes")
+    ap.add_argument("--emit-jobs", type=int, default=0, metavar="N",
+                    help="print N shard commands (one per line) for the overnight job queue and exit")
+    ap.add_argument("--report", action="store_true", help="print completion, GPU-hours and disk use, write report.json")
+    ap.add_argument("--checksums", action="store_true", help="write SHA256SUMS for the finished dataset")
     args = ap.parse_args()
 
     cfg = load_config(args.config)
+    if args.emit_jobs:
+        if not args.out:
+            raise SystemExit("--out is required with --emit-jobs")
+        for i in range(args.emit_jobs):
+            print(f"python tools/make_dataset.py --config {args.config.as_posix()} --out {args.out.as_posix()} "
+                  f"--backend {args.backend} --shard {i}/{args.emit_jobs}")
+        return 0
+    if args.report or args.checksums:
+        if not args.out:
+            raise SystemExit("--out is required with --report / --checksums")
+        if args.report:
+            rep = report(cfg, args.out)
+            (args.out / "report.json").write_text(json.dumps(rep, indent=2) + "\n")
+            print(json.dumps(rep, indent=2))
+        if args.checksums:
+            print(f"wrote {write_checksums(args.out)}")
+        return 0
     print(budget(cfg, args.mrays))
     if args.dry_run:
         return 0

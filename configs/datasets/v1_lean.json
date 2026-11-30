@@ -1,0 +1,61 @@
+{
+  "name": "v1_lean",
+  "description": "Dataset v1, lean size (PDD 6.4): 480 train frames over 4 scenes, 60 validation, 60 held-out test frames over 2 unseen scenes. 512x512, 8 noisy 1-spp seeds sharing one AOV set, 2048-spp references.",
+  "resolution": [
+    512,
+    512
+  ],
+  "noisy_spp": 1,
+  "seeds": 8,
+  "ref_spp": 2048,
+  "aov_spp": 16,
+  "base_seed": 20000,
+  "max_depth": 8,
+  "rr_depth": 3,
+  "scenes": {
+    "cornell": {
+      "frames": 120,
+      "path": "scenes/cornell.json"
+    },
+    "mirror_glass": {
+      "frames": 120,
+      "path": "scenes/mirror_glass.json"
+    },
+    "studio": {
+      "frames": 120,
+      "path": "scenes/studio.json"
+    },
+    "mesh_cluster": {
+      "frames": 120,
+      "path": "scenes/mesh_cluster.json"
+    },
+    "checker": {
+      "frames": 60,
+      "path": "scenes/checker.json"
+    },
+    "gallery": {
+      "frames": 30,
+      "path": "scenes/gallery.json"
+    },
+    "held_out": {
+      "frames": 30,
+      "path": "scenes/held_out.json"
+    }
+  },
+  "split": {
+    "train": [
+      "cornell",
+      "mirror_glass",
+      "studio",
+      "mesh_cluster"
+    ],
+    "val": [
+      "checker"
+    ],
+    "test": [
+      "gallery",
+      "held_out"
+    ]
+  },
+  "requires": "JSON scene loader (#9) and the six dataset scenes (#18)"
+}

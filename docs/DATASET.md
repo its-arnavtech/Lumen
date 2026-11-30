@@ -67,6 +67,12 @@ PoC toy set where splits cut through scenes), `frames`, `aov_spp`,
 | Config | Purpose |
 | --- | --- |
 | `configs/datasets/poc_toy.json` | PoC E5/E6: S1 + S2 x 60 frames, S4 x 15, 256x256; train frames 0-44, held-out views 45-59, unseen S4 |
+| `configs/datasets/v1_lean.json`, `v1_target.json` | Dataset v1 (see [DATASET_V1.md](DATASET_V1.md)); needs the scene loader (#9) and scenes (#18) |
+| `configs/datasets/v1_rehearsal.json` | v1 settings with built-in stand-in scenes, to measure cost and rehearse the run |
+
+Other driver modes: `--emit-jobs N` prints N shard commands for the job queue,
+`--report` summarizes completion, GPU-hours and disk use (also `report.json`),
+`--checksums` writes `SHA256SUMS`.
 
 ## Measured: PoC toy dataset (dev laptop)
 
