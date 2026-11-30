@@ -106,17 +106,34 @@ TEST(gpu, aov_pass_matches_beauty_pass) {
   r.render_aov(settings(40, 30, 3), aov);
   CHECK(beauty.normal == aov.normal);
   CHECK(beauty.depth == aov.depth);
+  CHECK(beauty.albedo == aov.albedo);
+  // The guides are not all zero: an AOV kernel that dropped one would still pass the equalities above
+  // if the beauty kernel dropped it too.
+  double a = 0, n = 0, d = 0;
+  for (float v : aov.albedo) a += v;
+  for (float v : aov.normal) n += std::fabs(v);
+  for (float v : aov.depth) d += v;
+  CHECK(a > 0 && n > 0 && d > 0);
 }
 
 TEST(gpu, odd_resolutions_and_memory_report) {
   const Scene scene = make_s1_cornell();
   gpu::GpuRenderer r(scene);
   Framebuffer fb;
-  r.render(settings(37, 19, 2), fb);  // not a multiple of the block size
+  const RenderSettings s = settings(37, 19, 8);  // not a multiple of the 16x8 block
+  r.render(s, fb);
   CHECK(fb.width == 37 && fb.height == 19);
   bool any_lit = false;
   for (float v : fb.beauty) any_lit = any_lit || v > 0.f;
   CHECK(any_lit);
+  // The edge blocks must not write outside the image: threads past the right
+  // or bottom edge would otherwise wrap into other pixels and brighten them.
+  Framebuffer host;
+  render_host(scene.view(), s, host);
+  const double mae = mae_fraction(fb.beauty, host.beauty);
+  CHECK_MSG(mae < 0.01, "odd-size beauty MAE " + std::to_string(100 * mae) + "% of mean");
+  CHECK_MSG(mae_fraction(fb.normal, host.normal) < 1e-3, "odd-size normals");
+  CHECK_MSG(mae_fraction(fb.albedo, host.albedo) < 1e-3, "odd-size albedo");
   CHECK(r.scene_bytes() > 0);
   CHECK(r.buffer_bytes() >= 37u * 19u * 10u * sizeof(float));
   CHECK(r.peak_device_bytes_used() > 0);

@@ -123,6 +123,8 @@ int main(int argc, char** argv) {
     Framebuffer fb;
     RenderStats st;
     int cpu_threads = 1;
+    std::string device = backend == "gpu" ? "" : "cpu";  // GPU: filled in below from the CUDA runtime
+    bool emulated = false;  // true only for the CPU emulation of CUDA (-DLUMEN_CUDA_EMU=ON)
     if (backend == "host") {
       st = render_host(scene.view(use_bvh), s, fb);
     } else if (backend == "cpu") {
@@ -135,6 +137,10 @@ int main(int argc, char** argv) {
 #if defined(LUMEN_HAS_CUDA)
     } else if (backend == "gpu") {
       cpu_threads = 0;  // not a CPU render
+      device = gpu::device_info().name;
+#if defined(LUMEN_HAS_CUDA_EMU)
+      emulated = true;
+#endif
       gpu::GpuOptions go;
       go.use_bvh = use_bvh;
       go.kernel = args.str("kernel", "tuned") == "simple" ? gpu::Kernel::kSimple : gpu::Kernel::kTuned;
@@ -154,9 +160,11 @@ int main(int argc, char** argv) {
 
     if (args.has("json")) {
       std::printf("{\"scene\": \"%s\", \"backend\": \"%s\", \"threads\": %d, \"width\": %d, \"height\": %d, \"spp\": %u, "
-                  "\"seed\": %u, \"ms\": %.3f, \"rays\": %llu, \"mrays_per_s\": %.3f}\n",
+                  "\"seed\": %u, \"ms\": %.3f, \"rays\": %llu, \"mrays_per_s\": %.3f, \"device\": \"%s\", "
+                  "\"emulated\": %s}\n",
                   scene.name.c_str(), backend.c_str(), cpu_threads, w, h, s.spp, s.seed, st.milliseconds,
-                  static_cast<unsigned long long>(st.rays), st.mrays_per_second());
+                  static_cast<unsigned long long>(st.rays), st.mrays_per_second(), device.c_str(),
+                  emulated ? "true" : "false");
     } else {
       const std::string label = backend == "cpu" ? "cpu x" + std::to_string(cpu_threads) : backend;
       std::printf("%s [%s] %dx%d, %u spp: %.1f ms, %.1f Mrays, %.1f Mrays/s\n", scene.name.c_str(), label.c_str(), w, h,

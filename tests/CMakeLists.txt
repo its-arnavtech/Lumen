@@ -22,13 +22,23 @@ foreach(group smoke core bsdf integrator bvh io golden ggx dof cpu scene_json ob
   add_test(NAME ${group} COMMAND lumen_tests ${group}.)
 endforeach()
 
-if(LUMEN_HAS_CUDA)
+if(LUMEN_HAS_CUDA_EMU)
+  lumen_cuda_emu_rewrite(LUMEN_GPU_TEST_EMU_SOURCES ${CMAKE_CURRENT_SOURCE_DIR} test_core_cuda.cu)
+  add_executable(lumen_gpu_tests
+    test_main.cpp
+    ${LUMEN_GPU_TEST_EMU_SOURCES}
+    test_gpu.cpp
+    test_golden_gpu.cpp
+  )
+elseif(LUMEN_HAS_CUDA)
   add_executable(lumen_gpu_tests
     test_main.cpp
     test_core_cuda.cu
     test_gpu.cpp
     test_golden_gpu.cpp
   )
+endif()
+if(LUMEN_HAS_CUDA)
   target_link_libraries(lumen_gpu_tests PRIVATE lumen_gpu)
   target_include_directories(lumen_gpu_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
   target_compile_definitions(lumen_gpu_tests PRIVATE LUMEN_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/golden")
