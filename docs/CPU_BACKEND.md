@@ -46,7 +46,9 @@ back end (camera, bounce and shadow rays all count).
 (median of 3), compares against the serial reference and writes
 `results/cpu/scaling.md` and a CSV with the commit hash and environment block
 (NFR-6). The committed table was measured on the 2-vCPU development sandbox, so
-it shows the 1 to 2 thread step only; **re-run it on the target machine**
+it shows the 1 to 2 thread step only, on a shared VM whose timings are noisy (an
+efficiency a little above 100% is measurement noise, not real superlinear
+scaling); **re-run it on the target machine**
 before quoting a CPU throughput in the report.
 
 ## Limits (PDD D2 honesty note)
