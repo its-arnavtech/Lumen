@@ -1,0 +1,20 @@
+{
+  "name": "g2_heldout",
+  "description": "Gate G2 (#31): a fresh render of the unseen held_out scene, 10 views along its orbit (different camera positions and seeds from dataset v1's test split), 512x512, 1 spp noisy, 2048-spp references. Rendered, validated, denoised and evaluated in one run by lumen-e2e-heldout.",
+  "resolution": [512, 512],
+  "noisy_spp": 1,
+  "seeds": 1,
+  "ref_spp": 2048,
+  "aov_spp": 16,
+  "base_seed": 900000,
+  "max_depth": 8,
+  "rr_depth": 3,
+  "scenes": {
+    "held_out": {"frames": 10, "path": "scenes/held_out.json"}
+  },
+  "split": {
+    "train": [],
+    "val": [],
+    "test": ["held_out"]
+  }
+}

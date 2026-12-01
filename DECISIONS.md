@@ -14,14 +14,24 @@ This file records gate outcomes and interface-changing decisions. Each entry nam
 | D6 | Divide noisy colour by albedo before denoising, multiply back after | Removes texture detail from the noise problem | Denoise raw colour |
 | D7 | Train on small crops, run on full frames | Fully convolutional network; cheaper training | Full-frame training |
 | D8 | Single-frame U-Net first | Smaller, simpler, enough for stills | Recurrent denoiser |
+| D9 | Network colour input and output in log space (`input_transform: log1p`), depth divided by the frame's largest depth (`depth_normalize`) | PoC E6: +0.56 dB / +0.015 SSIM on held-out views, +0.12 dB / +0.010 SSIM on the unseen scene; depth normalisation makes the input independent of scene scale | Linear HDR input and raw depth (the original design) |
+| D10 | Loss compresses colour with an odd power curve `sign(x) * ((abs(x) + 0.01)^0.2 - 0.01^0.2)` | `clamp_min(x, 0) ** 0.2` has an infinite slope at 0: every non-positive output produced NaN gradients, so AMP skipped every step and training never moved | Keep the clamp and add an epsilon only for positive values (negative outputs would still get no gradient) |
+| D11 | Firefly clamp 64 instead of 10 for inputs and targets | A clamp at 10 also cut the light sources (13-17) out of the training targets: linear RMSE 0.208 -> 0.085 on held-out views, gamma PSNR unchanged | No clamp (fireflies of several hundred destabilise training) |
+| D12 | Native CUDA inference of the trained U-Net, in the renderer process, next to the PyTorch path | One binary renders and denoises with no Python at run time; makes the live viewer (FR-19) and in-process E7 timing possible. 5.85 ms vs 7.29 ms (PyTorch fp16) at 512x512 on the dev laptop | TensorRT or libtorch (large dependencies); PyTorch only |
 
 ## Data contract v1 sign-off
 
-Status: pending sign-off by Arnav, Vlad, and Tony. The schema is implemented at `schemas/manifest.schema.json` and documented in `docs/DATA_CONTRACT.md`.
+Status: pending sign-off by Arnav, Vlad, and Tony. Amendment (2026-11-30, PR #71): the manifest schema also accepts the renderer's form (frame counts, per-split frame ranges in `splits`, `commit`), which is what `tools/make_dataset.py` writes; `lumen.manifest.split_frames()` resolves both forms. Needs the same three sign-offs. The schema is implemented at `schemas/manifest.schema.json` and documented in `docs/DATA_CONTRACT.md`.
 
 ## Gate log
 
-No gate has passed yet. G1/G2 entries must include commit hash, data commit or dataset hash, raw result paths, and the go/adjust/no-go decision.
+### Gate G1 results, 2026-11-30 (decision pending the team review, #21)
+
+- Results: `results/POC_RESULTS.md`. H1-H6 all pass on the development laptop (RTX 4060 Laptop GPU); E3 and E7 still to be re-measured on the RTX 4070 Ti SUPER.
+- Adjustments applied before dataset v1: D9, D10, D11.
+- Recommendation: go. Not signed off: the go / adjust / no-go decision is the team's.
+
+Earlier: no gate had passed. G1/G2 entries must include commit hash, data commit or dataset hash, raw result paths, and the go/adjust/no-go decision.
 
 ### Gate G2 pipeline run — 2026-11-30T04:50:25+00:00
 
