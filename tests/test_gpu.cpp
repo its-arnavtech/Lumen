@@ -5,6 +5,9 @@
 #include "lumen/gpu/gpu_render.h"
 #include "lumen/render/host_render.h"
 #include "lumen/scene/builtin.h"
+#include "lumen/scene/mesh.h"
+#include "lumen/scene/obj.h"
+#include "obj_fixtures.h"
 #include "test_framework.h"
 
 using namespace lumen;
@@ -223,4 +226,26 @@ TEST(gpu, demo_scene_matches_host) {
   bool finite = true;
   for (float v : dev.beauty) finite = finite && std::isfinite(v) && v >= 0.f;
   CHECK(finite);
+}
+
+// OBJ mesh through the BVH (#32): the GPU renders the imported triangles like the host does.
+TEST(gpu, obj_mesh_through_the_bvh_matches_host) {
+  SceneBuilder b("obj_ball");
+  const uint32_t ball = b.add_material(make_diffuse(Vec3(0.7f, 0.3f, 0.2f)));
+  const uint32_t floor_mat = b.add_material(make_diffuse(Vec3(0.6f)));
+  add_mesh(b, parse_obj(lumen_test::sphere_obj(14, 20, 1.f), "ball.obj"), ball);
+  b.add_plane(Vec3(0, 1, 0), Vec3(0, -1, 0), floor_mat);
+  b.add_quad_light(Vec3(-1, 4, -1), Vec3(2, 0, 0), Vec3(0, 0, 2), Vec3(12.f));
+  b.set_environment(Vec3(0.2f, 0.2f, 0.25f));
+  b.set_camera(Camera::look_at(Vec3(0, 1, 4), Vec3(0, 0, 0), Vec3(0, 1, 0), 40.f));
+  Scene scene = b.build();
+  scene.build_bvh();
+  CHECK(scene.has_bvh());
+  const RenderSettings s = settings(64, 64, 64);
+  Framebuffer host, dev;
+  render_host(scene.view(), s, host);
+  gpu::GpuRenderer r(scene);
+  r.render(s, dev);
+  const double mae = mae_fraction(dev.beauty, host.beauty);
+  CHECK_MSG(mae < 0.01, "OBJ mesh MAE " + std::to_string(100 * mae) + "% of mean");
 }
