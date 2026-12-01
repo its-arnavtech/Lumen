@@ -10,7 +10,6 @@ import math
 import os
 import subprocess
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -51,7 +50,7 @@ class EndToEndTest(unittest.TestCase):
         proc = subprocess.run([sys.executable, str(TOOLS / "run_e1.py"), "--quick", "--backend", "cpu",
                                "--bin-dir", os.environ["LUMEN_BIN_DIR"]], capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        out = Path(next(l for l in proc.stdout.splitlines() if l.startswith("wrote ") and l.endswith("rmse_vs_spp.svg"))
+        out = Path(next(ln for ln in proc.stdout.splitlines() if ln.startswith("wrote ") and ln.endswith("rmse_vs_spp.svg"))
                    .split(" ", 1)[1]).parent
         for name in ("furnace_latest.csv", "rmse_latest.csv", "rmse_vs_spp.svg", "s1_spp_ladder.png", "summary.md"):
             self.assertTrue((out / name).exists(), name)

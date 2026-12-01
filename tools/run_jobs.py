@@ -76,6 +76,26 @@ def append_log(log_path: Path, row: dict[str, object]) -> None:
         writer.writerow(row)
 
 
+
+def job_command(path: Path) -> list[str]:
+    """Interpreter for a job file: .sh via bash (Git Bash on Windows), .py via this Python,
+    .bat/.cmd via cmd.exe, .ps1 via PowerShell."""
+    suffix = path.suffix.lower()
+    if suffix == ".py":
+        return [sys.executable, str(path)]
+    if suffix in (".bat", ".cmd"):
+        return ["cmd", "/c", str(path)]
+    if suffix == ".ps1":
+        return ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(path)]
+    bash = shutil.which("bash") or "/bin/bash"
+    if sys.platform == "win32" and Path(bash).as_posix().lower().endswith("system32/bash.exe"):
+        # System32\bash.exe is the WSL launcher; it cannot see Windows paths. Prefer Git Bash.
+        for candidate in (r"C:\Program Files\Gitinash.exe", r"C:\Program Files (x86)\Gitinash.exe"):
+            if Path(candidate).is_file():
+                bash = candidate
+                break
+    return [bash, path.as_posix()]
+
 def run_one(job_path: Path, repo_root: Path) -> dict[str, object]:
     jobs_root = repo_root / "jobs"
     running_dir = jobs_root / "running"
@@ -95,7 +115,7 @@ def run_one(job_path: Path, repo_root: Path) -> dict[str, object]:
         stderr_path.open("w", encoding="utf-8") as stderr,
     ):
         proc = subprocess.run(
-            ["/bin/bash", str(running_path)],
+            job_command(running_path),
             cwd=repo_root,
             stdout=stdout,
             stderr=stderr,

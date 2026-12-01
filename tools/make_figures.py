@@ -114,7 +114,7 @@ def draw_rq1(out: Path, bench: list[dict], source: str) -> list[Path]:
         f, "RQ1: GPU speedup over one CPU thread, by image size",
         "Throughput (Mrays/s) of the CUDA back end divided by the single-thread CPU renderer, 1 spp, same scene on both.",
         series, xlabel="image size (pixels per side)", ylabel="GPU speedup over one CPU thread (x)",
-        xticks=[(float(r), l) for r, l in RES_TICKS], yticks=[(float(v), f"{v}x") for v in range(0, int(ymax) + 1, 50)],
+        xticks=[(float(r), label) for r, label in RES_TICKS], yticks=[(float(v), f"{v}x") for v in range(0, int(ymax) + 1, 50)],
         xlog=True, ylim=(0, ymax), refs=[{"y": M3_TARGET, "label": f"M3 target: {M3_TARGET:.0f}x"}],
         footer=provenance(bench, source) + " Host column is one CPU thread; the all-thread CPU back end is not measured here.",
         desc="Line chart, one line per scene, GPU speedup against image size from 128 to 1024 pixels.")
@@ -161,7 +161,7 @@ def draw_rq2_time_per_ray(out: Path, e4: list[dict], source: str) -> list[Path]:
         "Closest-hit query time per ray on random triangles (E4); hollow squares are brute force, filled circles the BVH. "
         "Brute force was not run at 1M triangles.",
         series, xlabel="triangles in the scene", ylabel="time per ray (ns, log scale)", xticks=TRI_TICKS,
-        yticks=[(10.0 ** e, l) for e, l in zip(range(0, 8), ["1", "10", "100", "1K", "10K", "100K", "1M", "10M"])],
+        yticks=[(10.0 ** e, label) for e, label in zip(range(0, 8), ["1", "10", "100", "1K", "10K", "100K", "1M", "10M"])],
         xlog=True, ylog=True, footer=provenance(e4, source))
     return [f]
 

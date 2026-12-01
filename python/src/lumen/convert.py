@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .manifest import split_frames, split_names
 from .validate import validate_dataset
 
 MEMMAP_VERSION = 1
@@ -50,11 +51,10 @@ def convert_dataset(source: str | Path, output: str | Path, force: bool = False)
     # renderer commit hash, and split ownership without a second source checkout.
     (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
-    for split, scenes in manifest["scenes"].items():
-        frame_refs: list[tuple[str, str]] = []
-        for scene in scenes:
-            for frame in manifest["frames"][scene]:
-                frame_refs.append((scene, frame))
+    for split in split_names(manifest):
+        frame_refs = split_frames(manifest, split)
+        if not frame_refs:
+            continue
         frame_count = len(frame_refs)
         arrays = {
             "noisy": _write_memmap(

@@ -73,8 +73,12 @@ if(MSVC)
     $<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=/utf-8,/EHsc>)
   target_compile_definitions(lumen_options INTERFACE _CRT_SECURE_NO_WARNINGS NOMINMAX)
 else()
+  # -ffp-contract=off: the host reference and the CPU back end inline the same
+  # integrator into different functions; GCC -O3 on an FMA-capable default
+  # target fused multiply-adds differently in each, breaking their bit-identity
+  # (ubuntu CI, GCC 15). MSVC /fp:precise does not contract by default.
   target_compile_options(lumen_options INTERFACE
-    $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra>)
+    $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra -ffp-contract=off>)
 endif()
 if(LUMEN_HAS_CUDA)
   target_compile_definitions(lumen_options INTERFACE LUMEN_HAS_CUDA=1)

@@ -9,7 +9,7 @@ description = "Lumen learned denoiser data tooling, training, inference, and eva
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-  "numpy==2.4.4",
+  "numpy>=2.2,<2.5",  # 2.2.x on the pinned Python 3.10; 2.3+ needs Python 3.11
   "torch==2.10.0",
   "PyYAML==6.0.3",
   "jsonschema==4.26.0",

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .baselines import classical_baselines
 from .exr import read_exr, write_exr
+from .manifest import split_frames
 
 
 def run_baselines_split(
@@ -20,18 +21,17 @@ def run_baselines_split(
     dataset_root = Path(dataset_root)
     manifest = json.loads((dataset_root / "manifest.json").read_text(encoding="utf-8"))
     counts: dict[str, int] = {}
-    for scene in manifest["scenes"].get(split, []):
-        for frame in manifest["frames"][scene]:
-            frame_dir = dataset_root / scene / frame
-            noisy = read_exr(frame_dir / f"beauty_s{seed}.exr").astype("float32")
-            normal = read_exr(frame_dir / "normal.exr").astype("float32")
-            depth = read_exr(frame_dir / "depth.exr").astype("float32")
-            outputs = classical_baselines(noisy, normal, depth)
-            for method, image in outputs.items():
-                out_dir = Path(output_root) / method / scene / frame
-                out_dir.mkdir(parents=True, exist_ok=True)
-                write_exr(out_dir / f"denoised_s{seed}.exr", image)
-                counts[method] = counts.get(method, 0) + 1
+    for scene, frame in split_frames(manifest, split):
+        frame_dir = dataset_root / scene / frame
+        noisy = read_exr(frame_dir / f"beauty_s{seed}.exr").astype("float32")
+        normal = read_exr(frame_dir / "normal.exr").astype("float32")
+        depth = read_exr(frame_dir / "depth.exr").astype("float32")
+        outputs = classical_baselines(noisy, normal, depth)
+        for method, image in outputs.items():
+            out_dir = Path(output_root) / method / scene / frame
+            out_dir.mkdir(parents=True, exist_ok=True)
+            write_exr(out_dir / f"denoised_s{seed}.exr", image)
+            counts[method] = counts.get(method, 0) + 1
     return counts
 
 

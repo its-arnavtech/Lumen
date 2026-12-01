@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/its-arnavtech/Lumen/schemas/manifest.schema.json",
   "title": "Lumen dataset manifest v1",
+  "description": "Two forms: frames as id lists with scene-level splits, or frames as counts with optional per-split frame ranges (tools/make_dataset.py). Extra provenance fields are allowed.",
   "type": "object",
   "required": [
     "schema_version",
@@ -10,46 +11,195 @@
     "ref_spp",
     "seeds",
     "scenes",
-    "frames",
-    "commit_hash"
+    "frames"
   ],
-  "additionalProperties": false,
+  "anyOf": [
+    {
+      "required": [
+        "commit_hash"
+      ]
+    },
+    {
+      "required": [
+        "commit"
+      ]
+    }
+  ],
+  "additionalProperties": true,
   "properties": {
-    "schema_version": {"const": 1},
+    "schema_version": {
+      "const": 1
+    },
     "resolution": {
       "type": "array",
-      "items": {"type": "integer", "minimum": 1},
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
       "minItems": 2,
       "maxItems": 2
     },
-    "noisy_spp": {"type": "integer", "minimum": 1},
-    "ref_spp": {"type": "integer", "minimum": 1},
+    "noisy_spp": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "ref_spp": {
+      "type": "integer",
+      "minimum": 1
+    },
     "seeds": {
       "type": "array",
-      "items": {"type": "integer", "minimum": 0},
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
       "minItems": 1,
       "uniqueItems": true
     },
     "scenes": {
       "type": "object",
-      "required": ["train", "val", "test"],
+      "required": [
+        "train",
+        "val",
+        "test"
+      ],
       "additionalProperties": false,
       "properties": {
-        "train": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
-        "val": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
-        "test": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true}
+        "train": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "val": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "test": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
       }
     },
     "frames": {
       "type": "object",
       "minProperties": 1,
       "additionalProperties": {
-        "type": "array",
-        "items": {"type": "string", "pattern": "^[0-9A-Za-z_-]+$"},
-        "minItems": 1,
-        "uniqueItems": true
+        "oneOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9A-Za-z_-]+$"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          {
+            "type": "integer",
+            "minimum": 1
+          }
+        ]
       }
     },
-    "commit_hash": {"type": "string", "minLength": 7}
+    "splits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "train": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "scene",
+              "frames"
+            ],
+            "properties": {
+              "scene": {
+                "type": "string",
+                "minLength": 1
+              },
+              "frames": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          }
+        },
+        "val": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "scene",
+              "frames"
+            ],
+            "properties": {
+              "scene": {
+                "type": "string",
+                "minLength": 1
+              },
+              "frames": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          }
+        },
+        "test": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "scene",
+              "frames"
+            ],
+            "properties": {
+              "scene": {
+                "type": "string",
+                "minLength": 1
+              },
+              "frames": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          }
+        }
+      }
+    },
+    "commit_hash": {
+      "type": "string",
+      "minLength": 7
+    },
+    "commit": {
+      "type": "string",
+      "minLength": 7
+    }
   }
 }

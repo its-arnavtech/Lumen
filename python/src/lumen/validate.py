@@ -14,6 +14,8 @@ import jsonschema
 import numpy as np
 
 from .exr import EXRError, read_exr
+from .manifest import seeds as manifest_seeds
+from .manifest import split_frames, split_names
 
 
 @dataclass
@@ -103,38 +105,44 @@ def validate_dataset(root: str | Path) -> ValidationResult:
         return result
 
     width, height = manifest["resolution"]
-    split_scenes: dict[str, str] = {}
-    for split, scenes in manifest["scenes"].items():
-        for scene in scenes:
-            if scene in split_scenes:
+    # Frame-level split check: a scene may be cut into several splits by frame range
+    # (renderer form), but no frame may belong to two splits.
+    owner: dict[tuple[str, str], str] = {}
+    for split in split_names(manifest):
+        frames = split_frames(manifest, split)
+        if not frames and split in (manifest.get("splits") or {}):
+            result.add(f"manifest: split {split!r} selects no frames")
+        for key in frames:
+            if key in owner and owner[key] != split:
                 result.add(
-                    f"manifest: scene {scene!r} appears in both {split_scenes[scene]} and {split}"
+                    f"manifest: frame {key[0]}/{key[1]} appears in both {owner[key]} and {split}"
                 )
-            split_scenes[scene] = split
+            owner.setdefault(key, split)
 
-    for scene in split_scenes:
-        if scene not in manifest["frames"]:
-            result.add(f"manifest: no frame list for scene {scene!r}")
+    assigned = {scene for scene, _ in owner}
+    for split in manifest["scenes"]:
+        for scene in manifest["scenes"][split]:
+            if scene not in manifest["frames"]:
+                result.add(f"manifest: no frame list for scene {scene!r}")
     for scene in manifest["frames"]:
-        if scene not in split_scenes:
+        if scene not in assigned:
             result.add(f"manifest: frame list exists for unassigned scene {scene!r}")
 
-    seeds = manifest["seeds"]
-    for scene, _split in sorted(split_scenes.items()):
-        for frame in manifest["frames"].get(scene, []):
-            frame_dir = root / scene / frame
-            for seed in seeds:
-                _check_image(
-                    result,
-                    frame_dir / f"beauty_s{seed}.exr",
-                    (height, width, 3),
-                    0.0,
-                    None,
-                )
-            _check_image(result, frame_dir / "albedo.exr", (height, width, 3), 0.0, 1.0)
-            _check_image(result, frame_dir / "normal.exr", (height, width, 3), -1.0, 1.0)
-            _check_image(result, frame_dir / "depth.exr", (height, width, 1), 0.0, None)
-            _check_image(result, frame_dir / "ref.exr", (height, width, 3), 0.0, None)
+    seeds = manifest_seeds(manifest)
+    for scene, frame in sorted(owner):
+        frame_dir = root / scene / frame
+        for seed in seeds:
+            _check_image(
+                result,
+                frame_dir / f"beauty_s{seed}.exr",
+                (height, width, 3),
+                0.0,
+                None,
+            )
+        _check_image(result, frame_dir / "albedo.exr", (height, width, 3), 0.0, 1.0)
+        _check_image(result, frame_dir / "normal.exr", (height, width, 3), -1.0, 1.0)
+        _check_image(result, frame_dir / "depth.exr", (height, width, 1), 0.0, None)
+        _check_image(result, frame_dir / "ref.exr", (height, width, 3), 0.0, None)
 
     return result
 

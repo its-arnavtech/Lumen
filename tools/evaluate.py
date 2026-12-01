@@ -28,7 +28,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import json
 import math
 import sys
 from collections import defaultdict
@@ -158,7 +157,8 @@ def bar_chart(path: Path, title: str, ylabel: str, items: list[tuple[str, float,
     if log:
         y0, y1 = math.floor(math.log10(min(vals))), math.ceil(math.log10(max(vals)))
         y1 = max(y1, y0 + 1)
-        Y = lambda v: H - B - (math.log10(max(v, 10 ** y0)) - y0) / (y1 - y0) * (H - T - B)
+        def Y(v):
+            return H - B - (math.log10(max(v, 10 ** y0)) - y0) / (y1 - y0) * (H - T - B)
         ticks = [(10 ** e, f"1e{e}") for e in range(y0, y1 + 1)]
     else:
         lo_v, hi_v = min(0.0, min(vals)), max(vals)
@@ -166,7 +166,8 @@ def bar_chart(path: Path, title: str, ylabel: str, items: list[tuple[str, float,
         y0, y1 = math.floor(lo_v / step) * step, math.ceil(hi_v / step) * step
         if y1 == y0:
             y1 = y0 + step
-        Y = lambda v: H - B - (v - y0) / (y1 - y0) * (H - T - B)
+        def Y(v):
+            return H - B - (v - y0) / (y1 - y0) * (H - T - B)
         n = int(round((y1 - y0) / step))
         ticks = [(y0 + i * step, f"{y0 + i * step:.4g}") for i in range(n + 1)]
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" font-family="sans-serif" font-size="12">',

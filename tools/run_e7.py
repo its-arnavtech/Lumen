@@ -316,7 +316,7 @@ def write_summary(path: Path, a: argparse.Namespace, rows: list[dict], timing: d
                   h6: dict | None, target_valid: bool, env: dict, stamp: str) -> None:
     t1 = timing["ms_median"]
     metric = a.metric
-    L = [f"# E7: end-to-end latency and effective speedup (H6, issue #20)", "",
+    L = ["# E7: end-to-end latency and effective speedup (H6, issue #20)", "",
          f"{stamp}, commit `{env['commit'][:8]}`{' (dirty tree)' if env.get('dirty') else ''}, "
          f"scene {a.scene} at {a.res}x{a.res}, reference {a.ref_spp} spp.", ""]
     if not target_valid:
@@ -370,7 +370,7 @@ def write_summary(path: Path, a: argparse.Namespace, rows: list[dict], timing: d
             L.append(f"H6 (t(denoise) < {DENOISE_BUDGET_MS:.0f} ms and speedup > 1): **not evaluated**, because "
                      f"{' and '.join(why)}. The arithmetic above would give {verdict}; it only shows that the pipeline works.")
     L += ["", "## Reproduce", "",
-          f"`python tools/run_e7.py` on a machine with the GPU build (`cmake -DLUMEN_CUDA=ON`), clean tree, then commit "
+          "`python tools/run_e7.py` on a machine with the GPU build (`cmake -DLUMEN_CUDA=ON`), clean tree, then commit "
           "`results/e7/`. Seeds: noisy {0}, AOV {1}, reference {2}; one noisy seed, so the spp ladder is nested (each image "
           "contains the samples of the one before).".format(NOISY_SEED, AOV_SEED, REF_SEED), "",
           f"Environment: {env.get('gpu')}, driver {env.get('driver')}, CUDA {env.get('cuda_toolkit')}, {env.get('cpu')}, "
