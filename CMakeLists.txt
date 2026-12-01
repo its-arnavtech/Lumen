@@ -19,6 +19,11 @@ project(Lumen
 set(LUMEN_CUDA "AUTO" CACHE STRING "Build the CUDA back end (AUTO, ON, OFF)")
 set_property(CACHE LUMEN_CUDA PROPERTY STRINGS AUTO ON OFF)
 option(LUMEN_BUILD_TESTS "Build the unit tests" ON)
+# LUMEN_CUDA_EMU: when no CUDA compiler is used, compile the CUDA back end as
+# plain C++ against a CPU emulation of the CUDA runtime (src/lumen/gpu/emu).
+# For checking the GPU code on machines and CI runners without a GPU; the
+# "device" is host threads and is never a source of timings.
+option(LUMEN_CUDA_EMU "Build the CUDA back end against the CPU emulation (checking only, no GPU needed)" OFF)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -29,7 +34,15 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # CUDA detection
 # ---------------------------------------------------------------------------
 set(LUMEN_HAS_CUDA OFF)
-if(NOT LUMEN_CUDA STREQUAL "OFF")
+set(LUMEN_HAS_CUDA_EMU OFF)
+if(LUMEN_CUDA_EMU)
+  if(LUMEN_CUDA STREQUAL "ON")
+    message(FATAL_ERROR "Lumen: LUMEN_CUDA_EMU and LUMEN_CUDA=ON are mutually exclusive (use LUMEN_CUDA=OFF or AUTO)")
+  endif()
+  set(LUMEN_HAS_CUDA ON)
+  set(LUMEN_HAS_CUDA_EMU ON)
+  message(STATUS "Lumen: CUDA back end built against the CPU emulation (no GPU is used; do not benchmark)")
+elseif(NOT LUMEN_CUDA STREQUAL "OFF")
   include(CheckLanguage)
   check_language(CUDA)
   if(CMAKE_CUDA_COMPILER)
@@ -65,6 +78,13 @@ else()
 endif()
 if(LUMEN_HAS_CUDA)
   target_compile_definitions(lumen_options INTERFACE LUMEN_HAS_CUDA=1)
+endif()
+if(LUMEN_HAS_CUDA_EMU)
+  target_compile_definitions(lumen_options INTERFACE LUMEN_HAS_CUDA_EMU=1)
+endif()
+
+if(LUMEN_HAS_CUDA_EMU)
+  include(src/lumen/gpu/emu/cuda_emu.cmake)  # lumen_cuda_emu_rewrite(), used by src/ and tests/
 endif()
 
 enable_testing()

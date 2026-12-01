@@ -37,7 +37,20 @@ else()
 endif()
 
 # CUDA back end (FR-4): same shared core, compiled by nvcc.
-if(LUMEN_HAS_CUDA)
+if(LUMEN_HAS_CUDA_EMU)
+  # Checking build: the same sources as plain C++ against a CPU emulation of
+  # the CUDA runtime (src/lumen/gpu/emu/README.md). No GPU involved.
+  lumen_cuda_emu_rewrite(LUMEN_GPU_EMU_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}
+    lumen/gpu/gpu_render.cu
+    lumen/gpu/gpu_kernels_tuned.cu
+    lumen/gpu/gpu_kernels_simple.cu
+    lumen/gpu/kernels.cuh)
+  add_library(lumen_gpu STATIC ${LUMEN_GPU_EMU_SOURCES})
+  target_include_directories(lumen_gpu PUBLIC ${LUMEN_CUDA_EMU_GEN} ${LUMEN_CUDA_EMU_DIR})
+  target_link_libraries(lumen_gpu PUBLIC lumen)
+  # nvcc does not diagnose the anonymous-namespace member types in GpuRenderer::Impl; gcc does.
+  target_compile_options(lumen_gpu PRIVATE -Wno-subobject-linkage)
+elseif(LUMEN_HAS_CUDA)
   option(LUMEN_CUDA_FMAD "Allow nvcc to contract multiply-add into FMA (faster; host/device results differ in the last bits)" ON)
   option(LUMEN_CUDA_FAST_MATH "Compile the CUDA back end with -use_fast_math" OFF)
   add_library(lumen_gpu STATIC

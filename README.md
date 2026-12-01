@@ -42,6 +42,7 @@ ctest --test-dir build --output-on-failure
 ```
 
 - `-DLUMEN_CUDA=OFF` forces a CPU-only build, `-DLUMEN_CUDA=ON` fails if `nvcc` is missing.
+- `-DLUMEN_CUDA_EMU=ON` builds the CUDA back end against a CPU emulation of the CUDA runtime, so the GPU code and its tests can be checked on a machine without a GPU (checking only, never a source of timings; see `src/lumen/gpu/emu/README.md`).
 - `-DCMAKE_CUDA_ARCHITECTURES=89` is the default (Ada: RTX 4070 Ti SUPER, RTX 40-series laptops).
 - With the Visual Studio generator, pass `--config Release` to `cmake --build` and `-C Release` to `ctest`.
 
