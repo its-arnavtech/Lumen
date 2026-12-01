@@ -13,16 +13,29 @@ quality do the GPU and the AI denoiser each buy us? See the
 ## Quick start
 
 Build (CUDA optional; see [Building](#building)), then render and denoise in one command with the
-trained model that ships in `models/` (`poc_toy.lwt`, the PoC model; `v1_lean.lwt`, trained on dataset v1, replaces it once its training run lands):
+trained model that ships in `models/` (`v1_lean.lwt`, trained on dataset v1; `poc_toy.lwt` is the smaller PoC model):
 
 ```
-build/apps/lumen_render --scene demo --backend gpu --res 1024x768 --spp 1 --denoise models/poc_toy.lwt --png demo.png --png-noisy demo_1spp.png
-build/apps/lumen_live --scene demo --denoise models/poc_toy.lwt        # interactive viewer (Windows)
+build/apps/lumen_render --scene demo --backend gpu --res 1024x768 --spp 1 --denoise models/v1_lean.lwt --png demo.png --png-noisy demo_1spp.png
+build/apps/lumen_live --scene demo --denoise models/v1_lean.lwt        # interactive viewer (Windows)
 ```
 
 `--scene` takes a built-in name (`--list-scenes`) or any JSON scene file (`scenes/`,
 [format](docs/SCENE_FORMAT.md)); OBJ meshes can be referenced from it. Without a GPU, use
 `--backend cpu`; the denoiser then runs on the CPU, which is correct but slow.
+
+![1 spp render (left) and the same frame denoised by models/v1_lean.lwt (right), 23 ms end to end](docs/images/demo_v1_noisy_vs_denoised.png)
+
+Denoiser on the unseen test scenes of dataset v1 (`gallery`, `held_out`, 60 frames at 512x512, 1 spp;
+RTX 4060 Laptop GPU; [full table](results/eval/v1_lean_test/summary.md)):
+
+| Method | PSNR (gamma) | SSIM | Linear RMSE | ms / frame |
+| --- | --- | --- | --- | --- |
+| noisy 1 spp | 19.19 | 0.182 | 0.287 | |
+| Gaussian / joint bilateral (CPU) | 25.20 / 25.19 | 0.523 / 0.521 | 0.134 / 0.135 | 64 / 2,006 |
+| a-trous (CPU) | 29.73 | 0.887 | 0.271 | 3,339 |
+| **Lumen U-Net, CUDA kernels** | **32.82** | **0.904** | **0.075** | **5.1** |
+| Lumen U-Net, PyTorch fp16 | 32.82 | 0.904 | 0.075 | 7.5 |
 
 Train your own model end to end (render the dataset, train, export, evaluate against the classical
 baselines), resumable at every step:
