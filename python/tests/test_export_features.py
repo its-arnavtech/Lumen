@@ -60,3 +60,17 @@ def test_depth_normalisation_makes_the_output_scale_invariant():
         a = _run_denoise(model, noisy, albedo, normal, depth, cfg)
         b = _run_denoise(model, noisy, albedo, normal, depth * 7.5, cfg)  # same scene in other units
     assert torch.allclose(a, b, atol=1e-6)
+
+
+def test_lwt_file_loads_back_as_a_pytorch_model(tmp_path):
+    from lumen.infer import load_model
+
+    torch.manual_seed(9)
+    model = UNetDenoiser(7, 3, 4, 3).eval()
+    cfg = {"input_transform": "log1p", "depth_normalize": True, "firefly_clamp": 64.0}
+    export_model(model, cfg, tmp_path / "m.lwt")
+    loaded, config = load_model(tmp_path / "m.lwt", torch.device("cpu"))
+    assert config["input_transform"] == "log1p" and config["firefly_clamp"] == 64.0
+    x = torch.rand(1, 7, 16, 16)
+    with torch.no_grad():
+        assert torch.equal(model(x), loaded(x))

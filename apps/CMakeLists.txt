@@ -30,3 +30,9 @@ target_link_libraries(lumen_denoise PRIVATE lumen)
 if(LUMEN_HAS_CUDA)
   target_link_libraries(lumen_denoise PRIVATE lumen_gpu)
 endif()
+
+# Interactive viewer with in-process denoising (Windows: Win32 + GDI; needs the CUDA denoiser).
+if(WIN32 AND LUMEN_HAS_CUDA AND NOT LUMEN_HAS_CUDA_EMU)
+  add_executable(lumen_live lumen_live.cpp)
+  target_link_libraries(lumen_live PRIVATE lumen lumen_gpu)
+endif()

@@ -29,8 +29,17 @@ def benchmark_loader(
     batch_size: int = 16,
     workers: int = 0,
     seconds: float = 5.0,
+    input_transform: str = "log1p",
+    depth_normalize: bool = True,
 ) -> dict:
-    dataset = MemmapCropDataset(root, split=split, crop_size=crop_size, training=True)
+    dataset = MemmapCropDataset(
+        root,
+        split=split,
+        crop_size=crop_size,
+        training=True,
+        input_transform=input_transform,
+        depth_normalize=depth_normalize,
+    )
     loader = DataLoader(
         dataset,
         batch_size=batch_size,
@@ -39,11 +48,16 @@ def benchmark_loader(
         pin_memory=False,
         persistent_workers=workers > 0,
     )
+    # Worker start-up (process spawn on Windows takes seconds) is timed separately: the first batch
+    # is fetched before the throughput clock starts.
+    started = time.perf_counter()
+    iterator = iter(loader)
+    next(iterator)
+    startup = time.perf_counter() - started
     crops = 0
     batches = 0
     start = time.perf_counter()
     deadline = start + seconds
-    iterator = iter(loader)
     while time.perf_counter() < deadline:
         try:
             batch = next(iterator)
@@ -58,6 +72,9 @@ def benchmark_loader(
         "batches": batches,
         "seconds": elapsed,
         "crops_per_second": crops / elapsed if elapsed else 0.0,
+        "startup_seconds": startup,
+        "input_transform": input_transform,
+        "depth_normalize": depth_normalize,
         "batch_size": batch_size,
         "workers": workers,
         "crop_size": crop_size,

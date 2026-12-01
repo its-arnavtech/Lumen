@@ -31,6 +31,12 @@ def synchronize(device: torch.device) -> None:
 def load_model(
     checkpoint_path: str | Path, device: torch.device
 ) -> tuple[UNetDenoiser, dict[str, Any]]:
+    """Loads a training checkpoint (.pt) or an exported weight file (.lwt)."""
+    if Path(checkpoint_path).suffix.lower() == ".lwt":
+        from .export import load_lwt_model
+
+        model, config = load_lwt_model(checkpoint_path)
+        return model.to(device).eval(), config
     checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
     config = checkpoint.get("config", {})
     input_channels = (

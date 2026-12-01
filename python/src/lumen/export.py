@@ -104,6 +104,16 @@ def read_weights(path: str | Path) -> tuple[dict, dict[str, np.ndarray]]:
     return header, arrays
 
 
+def load_lwt_model(path: str | Path) -> tuple[UNetDenoiser, dict[str, Any]]:
+    """Rebuilds the PyTorch model and its inference config from a .lwt file."""
+    header, arrays = read_weights(path)
+    model = UNetDenoiser(header["input_channels"], header["output_channels"], header["base_width"], header["depth"])
+    model.load_state_dict({name: torch.from_numpy(np.array(value)) for name, value in arrays.items()})
+    keys = ("use_normal", "use_depth", "demodulate", "firefly_clamp", "input_transform", "depth_normalize",
+            "base_width", "depth")
+    return model.eval(), {k: header[k] for k in keys}
+
+
 def export_checkpoint(checkpoint: str | Path, output: str | Path) -> dict:
     from .infer import load_model
 
