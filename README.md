@@ -13,11 +13,11 @@ quality do the GPU and the AI denoiser each buy us? See the
 ## Quick start
 
 Build (CUDA optional; see [Building](#building)), then render and denoise in one command with the
-trained model that ships in `models/`:
+trained model that ships in `models/` (`poc_toy.lwt`, the PoC model; `v1_lean.lwt`, trained on dataset v1, replaces it once its training run lands):
 
 ```
-build/apps/lumen_render --scene demo --backend gpu --res 1024x768 --spp 1 --denoise models/v1_lean.lwt --png demo.png --png-noisy demo_1spp.png
-build/apps/lumen_live --scene demo --denoise models/v1_lean.lwt        # interactive viewer (Windows)
+build/apps/lumen_render --scene demo --backend gpu --res 1024x768 --spp 1 --denoise models/poc_toy.lwt --png demo.png --png-noisy demo_1spp.png
+build/apps/lumen_live --scene demo --denoise models/poc_toy.lwt        # interactive viewer (Windows)
 ```
 
 `--scene` takes a built-in name (`--list-scenes`) or any JSON scene file (`scenes/`,

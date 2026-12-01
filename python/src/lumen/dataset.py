@@ -60,12 +60,8 @@ class MemmapCropDataset(Dataset):
         self.entries = self.index["splits"][split]["frames"]
         if not self.entries:
             raise ValueError(f"split {split!r} contains no frames")
-        files = self.index["splits"][split]["files"]
-        self.noisy = np.load(self.root / files["noisy"], mmap_mode="r")
-        self.albedo = np.load(self.root / files["albedo"], mmap_mode="r")
-        self.normal = np.load(self.root / files["normal"], mmap_mode="r")
-        self.depth = np.load(self.root / files["depth"], mmap_mode="r")
-        self.ref = np.load(self.root / files["ref"], mmap_mode="r")
+        self._files = self.index["splits"][split]["files"]
+        self._open()
         self.seeds = self.index["seeds"]
         # Per-frame depth scale from the full frame, so crops are normalised the way whole frames
         # are at inference time.
@@ -75,6 +71,25 @@ class MemmapCropDataset(Dataset):
             else None
         )
         self.pairs_per_frame = pairs_per_frame or len(self.seeds)
+
+    _ARRAYS = ("noisy", "albedo", "normal", "depth", "ref")
+
+    def _open(self) -> None:
+        for name in self._ARRAYS:
+            setattr(self, name, np.load(self.root / self._files[name], mmap_mode="r"))
+
+    def __getstate__(self) -> dict[str, Any]:
+        # DataLoader workers are spawned processes on Windows and macOS: pickling an np.memmap copies the
+        # whole array (6 GB of noisy frames for dataset v1), which is slow and fails for large splits.
+        # Send the file names instead and reopen the memmaps in the worker.
+        state = self.__dict__.copy()
+        for name in self._ARRAYS:
+            state.pop(name, None)
+        return state
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        self.__dict__.update(state)
+        self._open()
 
     def __len__(self) -> int:
         if not self.training:
