@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" font-family="sans-serif" font-size="12">
+<rect width="100%" height="100%" fill="white"/>
+<text x="320.0" y="22" text-anchor="middle" font-size="15">PoC E4: time per ray vs triangle count (S3)</text>
+<line x1="80.0" y1="40" x2="80.0" y2="360" stroke="#e5e7eb"/>
+<text x="80.0" y="378" text-anchor="middle">1e3</text>
+<line x1="210.0" y1="40" x2="210.0" y2="360" stroke="#e5e7eb"/>
+<text x="210.0" y="378" text-anchor="middle">1e4</text>
+<line x1="340.0" y1="40" x2="340.0" y2="360" stroke="#e5e7eb"/>
+<text x="340.0" y="378" text-anchor="middle">1e5</text>
+<line x1="470.0" y1="40" x2="470.0" y2="360" stroke="#e5e7eb"/>
+<text x="470.0" y="378" text-anchor="middle">1e6</text>
+<line x1="80" y1="360.0" x2="470" y2="360.0" stroke="#e5e7eb"/>
+<text x="72" y="364.0" text-anchor="end">1e0</text>
+<line x1="80" y1="314.2857142857143" x2="470" y2="314.2857142857143" stroke="#e5e7eb"/>
+<text x="72" y="318.2857142857143" text-anchor="end">1e1</text>
+<line x1="80" y1="268.57142857142856" x2="470" y2="268.57142857142856" stroke="#e5e7eb"/>
+<text x="72" y="272.57142857142856" text-anchor="end">1e2</text>
+<line x1="80" y1="222.85714285714286" x2="470" y2="222.85714285714286" stroke="#e5e7eb"/>
+<text x="72" y="226.85714285714286" text-anchor="end">1e3</text>
+<line x1="80" y1="177.14285714285717" x2="470" y2="177.14285714285717" stroke="#e5e7eb"/>
+<text x="72" y="181.14285714285717" text-anchor="end">1e4</text>
+<line x1="80" y1="131.42857142857142" x2="470" y2="131.42857142857142" stroke="#e5e7eb"/>
+<text x="72" y="135.42857142857142" text-anchor="end">1e5</text>
+<line x1="80" y1="85.71428571428572" x2="470" y2="85.71428571428572" stroke="#e5e7eb"/>
+<text x="72" y="89.71428571428572" text-anchor="end">1e6</text>
+<line x1="80" y1="40.0" x2="470" y2="40.0" stroke="#e5e7eb"/>
+<text x="72" y="44.0" text-anchor="end">1e7</text>
+<rect x="80" y="40" width="390" height="320" fill="none" stroke="#111"/>
+<text x="275.0" y="402" text-anchor="middle">triangles</text>
+<text transform="translate(20,200.0) rotate(-90)" text-anchor="middle">ns per ray</text>
+<polyline fill="none" stroke="#2563eb" stroke-width="2" points="80.0,168.1 210.0,122.9 340.0,75.7"/>
+<circle cx="80.0" cy="168.1" r="3.5" fill="#2563eb"/>
+<circle cx="210.0" cy="122.9" r="3.5" fill="#2563eb"/>
+<circle cx="340.0" cy="75.7" r="3.5" fill="#2563eb"/>
+<line x1="482" y1="56" x2="504" y2="56" stroke="#2563eb" stroke-width="2"/>
+<text x="510" y="60">host brute force</text>
+<polyline fill="none" stroke="#dc2626" stroke-width="2" points="80.0,233.6 210.0,218.2 340.0,200.5 470.0,178.8"/>
+<circle cx="80.0" cy="233.6" r="3.5" fill="#dc2626"/>
+<circle cx="210.0" cy="218.2" r="3.5" fill="#dc2626"/>
+<circle cx="340.0" cy="200.5" r="3.5" fill="#dc2626"/>
+<circle cx="470.0" cy="178.8" r="3.5" fill="#dc2626"/>
+<line x1="482" y1="76" x2="504" y2="76" stroke="#dc2626" stroke-width="2"/>
+<text x="510" y="80">host BVH</text>
+<polyline fill="none" stroke="#16a34a" stroke-width="2" points="80.0,278.6 210.0,245.6 340.0,201.7"/>
+<circle cx="80.0" cy="278.6" r="3.5" fill="#16a34a"/>
+<circle cx="210.0" cy="245.6" r="3.5" fill="#16a34a"/>
+<circle cx="340.0" cy="201.7" r="3.5" fill="#16a34a"/>
+<line x1="482" y1="96" x2="504" y2="96" stroke="#16a34a" stroke-width="2"/>
+<text x="510" y="100">GPU brute force</text>
+<polyline fill="none" stroke="#9333ea" stroke-width="2" points="80.0,323.6 210.0,304.2 340.0,289.3 470.0,285.0"/>
+<circle cx="80.0" cy="323.6" r="3.5" fill="#9333ea"/>
+<circle cx="210.0" cy="304.2" r="3.5" fill="#9333ea"/>
+<circle cx="340.0" cy="289.3" r="3.5" fill="#9333ea"/>
+<circle cx="470.0" cy="285.0" r="3.5" fill="#9333ea"/>
+<line x1="482" y1="116" x2="504" y2="116" stroke="#9333ea" stroke-width="2"/>
+<text x="510" y="120">GPU BVH</text>
+</svg>

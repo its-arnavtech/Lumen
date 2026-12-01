@@ -1,0 +1,35 @@
+{
+  "format": "lumen-scene",
+  "version": 1,
+  "name": "s1_cornell",
+  "description": "PoC S1: Cornell-style box, two diffuse spheres, one quad area light under the ceiling.",
+  "environment": [0, 0, 0],
+  "camera": {"position": [0, 1, 3.9], "forward": [0, 0, -0.99999994], "right": [1, -0, 0], "camera_up": [0, 0.99999994, 0], "tan_half_fov": 0.36397025, "aperture_radius": 0, "focus_distance": 3.9},
+  "orbit": {"target": [0, 1, 0], "radius": 3.9, "height": 0, "start_degrees": -12, "sweep_degrees": 24, "vfov_degrees": 40},
+  "materials": [
+    {"name": "m0", "type": "diffuse", "albedo": [0.73, 0.73, 0.73]},
+    {"name": "m1", "type": "diffuse", "albedo": [0.65, 0.05, 0.05]},
+    {"name": "m2", "type": "diffuse", "albedo": [0.12, 0.45, 0.15]},
+    {"name": "m3", "type": "diffuse", "albedo": [0.25, 0.4, 0.75]},
+    {"name": "m4", "type": "diffuse", "albedo": [0.8, 0.65, 0.25]}
+  ],
+  "spheres": [
+    {"center": [-0.42, 0.4, -0.25], "radius": 0.4, "material": "m3"},
+    {"center": [0.45, 0.32, 0.3], "radius": 0.32, "material": "m4"}
+  ],
+  "triangles": [
+    {"v0": [-1, 0, 1], "e1": [2, 0, 0], "e2": [2, 0, -2], "material": "m0"},
+    {"v0": [-1, 0, 1], "e1": [2, 0, -2], "e2": [0, 0, -2], "material": "m0"},
+    {"v0": [-1, 2, -1], "e1": [2, 0, 0], "e2": [2, 0, 2], "material": "m0"},
+    {"v0": [-1, 2, -1], "e1": [2, 0, 2], "e2": [0, 0, 2], "material": "m0"},
+    {"v0": [-1, 0, -1], "e1": [2, 0, 0], "e2": [2, 2, 0], "material": "m0"},
+    {"v0": [-1, 0, -1], "e1": [2, 2, 0], "e2": [0, 2, 0], "material": "m0"},
+    {"v0": [-1, 0, 1], "e1": [0, 0, -2], "e2": [0, 2, -2], "material": "m1"},
+    {"v0": [-1, 0, 1], "e1": [0, 2, -2], "e2": [0, 2, 0], "material": "m1"},
+    {"v0": [1, 0, -1], "e1": [0, 0, 2], "e2": [0, 2, 2], "material": "m2"},
+    {"v0": [1, 0, -1], "e1": [0, 2, 2], "e2": [0, 2, 0], "material": "m2"}
+  ],
+  "lights": [
+    {"corner": [-0.25, 1.98, -0.2], "u": [0.5, 0, 0], "v": [0, 0, 0.4], "emission": [17, 13, 9]}
+  ]
+}

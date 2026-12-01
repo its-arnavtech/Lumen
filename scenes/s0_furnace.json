@@ -1,0 +1,15 @@
+{
+  "format": "lumen-scene",
+  "version": 1,
+  "name": "s0_furnace",
+  "description": "PoC S0: convex diffuse sphere, albedo 1, uniform environment of radiance 1. Every pixel must converge to 1.0 (white-furnace test, PoC E1).",
+  "environment": [1, 1, 1],
+  "camera": {"position": [0, 0, 4], "forward": [0, 0, -1], "right": [1, -0, 0], "camera_up": [0, 1, 0], "tan_half_fov": 0.36397025, "aperture_radius": 0, "focus_distance": 4},
+  "orbit": {"target": [0, 0, 0], "radius": 4, "height": 0, "start_degrees": 0, "sweep_degrees": 360, "vfov_degrees": 40},
+  "materials": [
+    {"name": "m0", "type": "diffuse", "albedo": [1, 1, 1]}
+  ],
+  "spheres": [
+    {"center": [0, 0, 0], "radius": 1, "material": "m0"}
+  ]
+}

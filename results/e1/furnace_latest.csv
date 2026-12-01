@@ -1,0 +1,2 @@
+date,scene,width,height,spp,seed,backend,mean_all,mean_r,mean_g,mean_b,mean_sphere,sphere_pixels,pixel_min,pixel_max,pixel_std,deviation_pct,tolerance_pct,pass,ms,commit,dirty,gpu,driver,cuda_toolkit,cpu,logical_cores,os
+20261130-140358,s0_furnace,128,128,1024,1,cpu,0.9999999403953552,0.9999999403953552,0.9999999403953552,0.9999999403953552,0.999999853544916,6668,0.9990234375,1.0,7.629161697053524e-06,-5.9604644775390625e-06,1.0,True,484.273,815d7549a2d51f827f104c28a5fa6fd4893a2094,False,none detected,,,Intel(R) Xeon(R) Processor @ 2.10GHz,2,Linux 6.18.44-fc-v880
