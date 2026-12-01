@@ -13,6 +13,7 @@ CMakeUserPresets.json
 __pycache__/
 *.pyc
 .venv/
+.cuda/
 .pytest_cache/
 
 # Generated data: datasets and renders live outside git (PDD §6.4: 10-27 GB)

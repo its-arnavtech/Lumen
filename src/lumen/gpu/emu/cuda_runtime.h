@@ -29,13 +29,22 @@
 #include <thread>
 #include <vector>
 
+#if defined(_MSC_VER)
+#include <intrin.h>
+#include <malloc.h>
+#endif
+
 #define LUMEN_CUDA_EMULATION 1
 
 // Function and variable qualifiers: everything is host code here.
 #define __global__
 #define __host__
 #define __device__
+#if defined(_MSC_VER)
+#define __forceinline__ __forceinline
+#else
 #define __forceinline__ inline __attribute__((always_inline))
+#endif
 #define __launch_bounds__(...)
 
 struct uint3 {
@@ -233,7 +242,11 @@ inline cudaError_t cudaMalloc(void** ptr, size_t bytes) {
       *ptr = nullptr;
       return cudaErrorMemoryAllocation;
     }
+#if defined(_MSC_VER)
+    p = _aligned_malloc((std::max<size_t>(bytes, 1) + 255) / 256 * 256, 256);
+#else
     p = std::aligned_alloc(256, (std::max<size_t>(bytes, 1) + 255) / 256 * 256);
+#endif
     if (!p) {
       state().last_error = cudaErrorMemoryAllocation;
       *ptr = nullptr;
@@ -260,7 +273,11 @@ inline cudaError_t cudaFree(void* ptr) {
       state().used_bytes -= a[i].second;
       a[i] = a.back();
       a.pop_back();
+#if defined(_MSC_VER)
+      _aligned_free(ptr);
+#else
       std::free(ptr);
+#endif
       return cudaSuccess;
     }
   }
@@ -315,6 +332,19 @@ inline cudaError_t cudaOccupancyMaxActiveBlocksPerMultiprocessor(int* blocks, co
 }
 
 // Device atomics on host memory.
+#if defined(_MSC_VER)
+inline unsigned long long atomicAdd(unsigned long long* address, unsigned long long value) {
+  return static_cast<unsigned long long>(
+      _InterlockedExchangeAdd64(reinterpret_cast<volatile long long*>(address), static_cast<long long>(value)));
+}
+inline unsigned int atomicAdd(unsigned int* address, unsigned int value) {
+  return static_cast<unsigned int>(
+      _InterlockedExchangeAdd(reinterpret_cast<volatile long*>(address), static_cast<long>(value)));
+}
+inline int atomicAdd(int* address, int value) {
+  return static_cast<int>(_InterlockedExchangeAdd(reinterpret_cast<volatile long*>(address), static_cast<long>(value)));
+}
+#else
 inline unsigned long long atomicAdd(unsigned long long* address, unsigned long long value) {
   return __atomic_fetch_add(address, value, __ATOMIC_RELAXED);
 }
@@ -322,3 +352,4 @@ inline unsigned int atomicAdd(unsigned int* address, unsigned int value) {
   return __atomic_fetch_add(address, value, __ATOMIC_RELAXED);
 }
 inline int atomicAdd(int* address, int value) { return __atomic_fetch_add(address, value, __ATOMIC_RELAXED); }
+#endif

@@ -165,7 +165,11 @@ class EndToEndTest(unittest.TestCase):
             d.mkdir(parents=True)
             noise = np.random.default_rng(0).normal(0, 0.02, ref.shape).astype(np.float32)
             lumen_exr.write_rgb(d / "denoised_s0.exr", ref + noise)           # a denoiser that is almost perfect
-            (d / "timing.json").write_text(json.dumps({"median_ms": 3.0, "device": "cuda:0", "synchronized": True}))
+            # Its time is relative to the measured 1-spp render: a fixed 3 ms only beats break-even when the
+            # render is slow (emulation); a real GPU renders the --quick frame in tens of microseconds.
+            t1_first = float(read_rows(out / "h6_latest.csv")[0]["t1spp_ms_median"])
+            t_den = 0.5 * t1_first
+            (d / "timing.json").write_text(json.dumps({"median_ms": t_den, "device": "cuda:0", "synchronized": True}))
             out2 = Path(t) / "out2"
             proc = self.run_e7("--work-dir", str(work), "--reuse", "--denoised-root", str(den_root), "--method", "fake",
                                out=out2)
@@ -175,7 +179,7 @@ class EndToEndTest(unittest.TestCase):
             self.assertEqual(h6["n_is_lower_bound"], "True")                  # better than 16 spp: N > largest rendered
             self.assertGreater(float(h6["effective_speedup"]), 1.0)
             t1 = float(h6["t1spp_ms_median"])
-            self.assertAlmostEqual(float(h6["effective_speedup"]), 16 * t1 / (t1 + 3.0), places=6)
+            self.assertAlmostEqual(float(h6["effective_speedup"]), 16 * t1 / (t1 + t_den), places=6)
             if EMULATED:                                                      # emulated renders are never H6 evidence
                 self.assertEqual(h6["h6_valid"], "False")
                 self.assertEqual(h6["pass_h6"], "")

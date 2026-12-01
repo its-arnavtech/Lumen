@@ -190,8 +190,8 @@ class EndToEndTest(unittest.TestCase):
             svg = (out / "rq4_effective_speedup.svg").read_text(encoding="utf-8")
             self.assertIn("3.20x", svg)
             self.assertIn("N = 8", svg)
-            for bad, why in (({"h6_valid": "False"}, "not valid for H6"), ({"denoiser": "skipped"}, "no denoiser")):
-                shutil_out = Path(t) / f"out_{why[:3]}"
+            for i, (bad, why) in enumerate((({"h6_valid": "False"}, "not valid for H6"), ({"denoiser": "skipped"}, "no denoiser"))):
+                shutil_out = Path(t) / f"out_bad{i}"  # not derived from `why`: "no " ends in a space, invalid on Windows
                 self.e7_rows(results, **bad)
                 self.assertEqual(self.run_cli(results, shutil_out).returncode, 0)
                 self.assertFalse((shutil_out / "rq4_effective_speedup.svg").exists(), why)
