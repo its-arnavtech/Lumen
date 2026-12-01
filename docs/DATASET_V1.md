@@ -14,9 +14,12 @@ scenes, 512x512, 8 noisy 1-spp renders per frame sharing one AOV set, and a
 The tooling is ready and rehearsed at the real settings. The render itself
 waits for:
 
-- **#9** scene loader: the configs reference `scenes/<name>.json`;
-  `load_scene()` raises a clear error for `.json` paths until #9 plugs in.
-- **#18** the six dataset scenes (with their orbit camera definitions).
+- ~~**#9** scene loader~~ and ~~**#18** scene library~~: `scenes/` now holds the seven scenes
+  the configs reference, with orbit cameras ([`scenes/README.md`](../scenes/README.md),
+  previews in [`docs/scenes/`](scenes/previews.md)). Each was run through `lumen_dataset`
+  once at 64x64 on the CPU back end to confirm it produces a complete frame; the rehearsal
+  costs below were measured with the built-in stand-ins and the real scenes have not yet been
+  timed on the GPU.
 - **#23** the overnight job queue (the shard commands below are plain command
   lines, so any queue format can wrap them).
 - **#21** Gate G1 go decision.

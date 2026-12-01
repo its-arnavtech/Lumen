@@ -27,3 +27,4 @@ __pycache__/
 
 # Raw experiment scratch output (curated CSVs in results/ are committed)
 /results/**/raw/
+!/scenes/meshes/*.obj

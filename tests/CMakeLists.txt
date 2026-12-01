@@ -10,13 +10,15 @@ add_executable(lumen_tests
   test_cpu.cpp
   test_scene_json.cpp
   test_obj.cpp
+  test_scene_library.cpp
 )
 target_link_libraries(lumen_tests PRIVATE lumen)
 target_include_directories(lumen_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_compile_definitions(lumen_tests PRIVATE LUMEN_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/golden")
+target_compile_definitions(lumen_tests PRIVATE LUMEN_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/golden"
+  LUMEN_SCENES_DIR="${PROJECT_SOURCE_DIR}/scenes")
 
 # One ctest entry per test group (the runner filters by "group." prefix).
-foreach(group smoke core bsdf integrator bvh io golden ggx dof cpu scene_json obj)
+foreach(group smoke core bsdf integrator bvh io golden ggx dof cpu scene_json obj scene_library)
   add_test(NAME ${group} COMMAND lumen_tests ${group}.)
 endforeach()
 

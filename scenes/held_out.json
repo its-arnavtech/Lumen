@@ -1,0 +1,36 @@
+{
+  "format": "lumen-scene",
+  "version": 1,
+  "name": "held_out",
+  "description": "Dataset v1 held-out test scene (never used for training or validation; this is the S4-style generalisation check). A new layout with a tall coloured column, a glossy sphere, a glass sphere on a mirror slab, and a warm and a cool light. 90 degree orbit.",
+  "environment": [0.02, 0.025, 0.04],
+  "camera": {"position": [0, 1.5, 4.3], "look_at": [0, 0.7, 0], "up": [0, 1, 0], "vfov": 42},
+  "orbit": {"target": [0, 0.7, 0], "radius": 4.4, "height": 0.9, "start_degrees": 20, "sweep_degrees": 90, "vfov_degrees": 42},
+  "materials": [
+    {"name": "floor", "type": "diffuse", "albedo": [0.45, 0.5, 0.42]},
+    {"name": "wall", "type": "diffuse", "albedo": [0.6, 0.45, 0.5]},
+    {"name": "column", "type": "diffuse", "albedo": [0.85, 0.3, 0.55]},
+    {"name": "cyan", "type": "diffuse", "albedo": [0.1, 0.7, 0.8]},
+    {"name": "slab", "type": "mirror", "albedo": [0.9, 0.92, 0.95]},
+    {"name": "glass", "type": "glass", "ior": 1.6},
+    {"name": "copper", "type": "glossy", "albedo": [0.95, 0.55, 0.35], "roughness": 0.4}
+  ],
+  "planes": [
+    {"normal": [0, 1, 0], "point": [0, 0, 0], "material": "floor"},
+    {"normal": [0, 0, 1], "point": [0, 0, -2.6], "material": "wall"},
+    {"normal": [1, 0, 0], "point": [-3, 0, 0], "material": "wall"}
+  ],
+  "spheres": [
+    {"center": [0.2, 0.5, 0.9], "radius": 0.5, "material": "copper"},
+    {"center": [1.5, 0.82, -0.3], "radius": 0.45, "material": "glass"},
+    {"center": [-1.7, 0.3, 0.8], "radius": 0.3, "material": "cyan"}
+  ],
+  "boxes": [
+    {"min": [-1.1, 0, -1.6], "max": [-0.5, 1.9, -1], "rotate_y": 12, "material": "column"},
+    {"min": [0.9, 0, -0.9], "max": [2.1, 0.37, 0.3], "rotate_y": -10, "material": "slab"}
+  ],
+  "lights": [
+    {"corner": [-2.4, 3.2, 0.2], "u": [1, 0, 0], "v": [0, 0, 1], "emission": [11, 8, 5]},
+    {"corner": [1.8, 2.8, -1.6], "u": [0.7, 0, 0], "v": [0, 0, 0.7], "emission": [4, 6.5, 11]}
+  ]
+}

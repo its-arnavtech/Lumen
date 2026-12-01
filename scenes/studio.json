@@ -1,0 +1,40 @@
+{
+  "format": "lumen-scene",
+  "version": 1,
+  "name": "studio",
+  "description": "Dataset v1 train scene: multi-light photo studio. A warm key, a cool fill and a rim light over coloured props, a glossy gold ball and a mirror ball on a pedestal, against a seamless grey backdrop. Several overlapping shadows and mixed light colours. 90 degree orbit.",
+  "environment": [0.02, 0.02, 0.03],
+  "camera": {"position": [0, 1.4, 4.2], "look_at": [0, 0.5, 0], "up": [0, 1, 0], "vfov": 40},
+  "orbit": {"target": [0, 0.5, 0], "radius": 4.2, "height": 1.2, "start_degrees": -45, "sweep_degrees": 90, "vfov_degrees": 40},
+  "materials": [
+    {"name": "floor", "type": "diffuse", "albedo": [0.62, 0.62, 0.6]},
+    {"name": "backdrop", "type": "diffuse", "albedo": [0.5, 0.52, 0.55]},
+    {"name": "red", "type": "diffuse", "albedo": [0.75, 0.1, 0.1]},
+    {"name": "green", "type": "diffuse", "albedo": [0.15, 0.55, 0.2]},
+    {"name": "blue", "type": "diffuse", "albedo": [0.12, 0.25, 0.75]},
+    {"name": "plinth", "type": "diffuse", "albedo": [0.85, 0.85, 0.82]},
+    {"name": "gold", "type": "glossy", "albedo": [1, 0.78, 0.34], "roughness": 0.3},
+    {"name": "mirror", "type": "mirror", "albedo": [0.92, 0.92, 0.92]}
+  ],
+  "planes": [
+    {"normal": [0, 1, 0], "point": [0, 0, 0], "material": "floor"},
+    {"normal": [0, 0, 1], "point": [0, 0, -3.2], "material": "backdrop"},
+    {"normal": [1, 0, 0], "point": [-3.6, 0, 0], "material": "backdrop"},
+    {"normal": [-1, 0, 0], "point": [3.6, 0, 0], "material": "backdrop"}
+  ],
+  "spheres": [
+    {"center": [-1.4, 0.5, 0.2], "radius": 0.5, "material": "red"},
+    {"center": [-0.35, 0.45, 0.7], "radius": 0.45, "material": "gold"},
+    {"center": [1.5, 0.4, 0.4], "radius": 0.4, "material": "green"},
+    {"center": [0, 0.8, -1], "radius": 0.3, "material": "mirror"}
+  ],
+  "boxes": [
+    {"min": [0.3, 0, -0.4], "max": [0.9, 0.9, 0.2], "rotate_y": 25, "material": "blue"},
+    {"min": [-0.5, 0, -1.4], "max": [0.5, 0.5, -0.6], "material": "plinth"}
+  ],
+  "lights": [
+    {"corner": [-3, 3.2, 0.5], "u": [1.5, 0, 0], "v": [0, 0, 1.5], "emission": [9, 8.5, 8]},
+    {"corner": [2.8, 2, 1], "u": [0.8, 0, 0], "v": [0, 0, 0.8], "emission": [2.5, 3.5, 6]},
+    {"corner": [-0.5, 3.4, -2.8], "u": [1, 0, 0], "v": [0, 0, 0.5], "emission": [10, 10, 12]}
+  ]
+}
