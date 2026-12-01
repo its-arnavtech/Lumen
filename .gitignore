@@ -1,6 +1,7 @@
 # Build trees
 /build*/
 /out/
+cmake-build-*/
 CMakeUserPresets.json
 .vs/
 .vscode/
@@ -11,20 +12,36 @@ CMakeUserPresets.json
 
 # Python
 __pycache__/
-*.pyc
+*.py[cod]
 .venv/
 .pytest_cache/
+.ruff_cache/
+*.egg-info/
 
-# Generated data: datasets and renders live outside git (PDD §6.4: 10-27 GB)
-/data/
+# Generated data: datasets and renders live outside git (PDD §6.4: 10-27 GB).
+# Small committed fixtures under data/fixtures/ are the exception.
+/data/*
+!/data/fixtures/
 /renders/
-/jobs/
+/outputs/
 *.npy
 # EXR outputs are ignored except small committed fixtures and goldens
 *.exr
 !tests/golden/*.exr
 !tests/fixtures/**/*.exr
+!data/fixtures/**/*.exr
+
+# GPU job queue state (the queue directories themselves are kept)
+/jobs/log.csv
+/jobs/running/*
+/jobs/done/*
+/jobs/failed/*
+/jobs/pending/*.sh
+!/jobs/*/.gitkeep
 
 # Raw experiment scratch output (curated CSVs in results/ are committed)
 /results/**/raw/
 !/scenes/meshes/*.obj
+
+# OS/editor
+.DS_Store

@@ -73,3 +73,39 @@ the CUDA back end. See [docs/RENDERER.md](docs/RENDERER.md) for conventions.
 
 See [ENVIRONMENT.md](ENVIRONMENT.md) for the pinned toolchain and for
 installing `nvcc` from pip wheels without admin rights.
+
+## Denoiser (Python package)
+
+The learned denoiser lives in `python/` as the `lumen-denoiser` package: data
+contract and validator, EXR-to-memmap converter, PyTorch crop dataset, U-Net,
+training with resume, full-frame inference with albedo demodulation and fp16,
+evaluation, ablation runner and a sequential GPU job queue.
+
+```bash
+python -m venv .venv
+. .venv/bin/activate            # Windows: .venv\Scripts\activate
+pip install -e 'python/[dev]'
+pytest -q python/tests
+```
+
+```bash
+lumen-validate-dataset data/fixtures/tiny                       # check a dataset against the contract
+lumen-convert-dataset data/fixtures/tiny build/memmaps/tiny     # EXR frames -> per-split memmaps
+lumen-benchmark-loader build/memmaps/tiny --split train --crop-size 32 --seconds 5 --workers 0
+lumen-train configs/train/toy.yaml                              # configs/train/full.yaml for the real run
+lumen-train configs/train/toy.yaml --resume outputs/toy/checkpoints/last.pt
+lumen-infer outputs/toy/checkpoints/best.pt data/fixtures/tiny/toy/0000 --output results/denoised/toy/0000
+lumen-evaluate data/fixtures/tiny --split train --methods smoke=results/denoised --output results/evaluation.csv
+python tools/run_jobs.py --repo-root . --watch                  # sequential GPU queue
+```
+
+| Doc | Topic |
+| --- | --- |
+| [docs/DATA_CONTRACT.md](docs/DATA_CONTRACT.md) | dataset layout, pixel semantics, manifest schema |
+| [docs/TRAINING.md](docs/TRAINING.md) | training configs, checkpoints, resume |
+| [docs/INFERENCE.md](docs/INFERENCE.md) | full-frame inference, timing |
+| [docs/GPU_BOOKING.md](docs/GPU_BOOKING.md) | overnight GPU job queue |
+| [docs/G2_PIPELINE.md](docs/G2_PIPELINE.md) | Gate G2 command chain |
+| [docs/OIDN.md](docs/OIDN.md) | Intel Open Image Denoise comparison |
+| [docs/MODEL_CARD.md](docs/MODEL_CARD.md) | model card |
+| [DECISIONS.md](DECISIONS.md), [CONTRIBUTING.md](CONTRIBUTING.md) | decision log, contribution workflow |

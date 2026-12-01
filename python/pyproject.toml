@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lumen-denoiser"
+version = "0.1.0"
+description = "Lumen learned denoiser data tooling, training, inference, and evaluation"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy==2.4.4",
+  "torch==2.10.0",
+  "PyYAML==6.0.3",
+  "jsonschema==4.26.0",
+  "Pillow==12.1.1",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest==9.0.2",
+  "ruff==0.15.12",
+]
+exr = [
+  "OpenEXR>=3.2",
+]
+
+[project.scripts]
+lumen-validate-dataset = "lumen.validate:main"
+lumen-convert-dataset = "lumen.convert:main"
+lumen-benchmark-loader = "lumen.benchmark_loader:main"
+lumen-train = "lumen.train:main"
+lumen-infer = "lumen.infer:main"
+lumen-evaluate = "lumen.evaluate:main"
+lumen-oidn = "lumen.oidn:main"
+lumen-make-toy-data = "lumen.synthetic:main"
+lumen-baselines = "lumen.run_baselines:main"
+lumen-ablations = "lumen.ablations:main"
+lumen-e2e-heldout = "lumen.e2e:main"
+lumen-contact-sheet = "lumen.contact_sheet:main"
+lumen-plot-training = "lumen.plot_training:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+lumen = ["manifest.schema.json"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]

@@ -1,0 +1,22 @@
+{
+  "frame_dir": "build/synthetic_smoke/synthetic_s4/0001",
+  "output": "results/g2_smoke/denoised/synthetic_s4/0001/denoised_s0.exr",
+  "seed": 0,
+  "shape": [
+    64,
+    64
+  ],
+  "device": "cpu",
+  "precision": "fp32",
+  "warmup": 3,
+  "repeats": 20,
+  "median_ms": 0.8373750024475157,
+  "min_ms": 0.74562500230968,
+  "max_ms": 0.8813329914119095,
+  "peak_vram_gb": 0.0,
+  "target_ms": 20.0,
+  "target_vram_gb": 2.0,
+  "meets_runtime_target": true,
+  "meets_vram_target": null,
+  "commit_hash": "c87eaed537b4e0eb5ff3273f43ffb989c80b8d79"
+}

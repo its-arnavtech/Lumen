@@ -49,3 +49,11 @@ set PATH=%CUDA_PATH%\bin;%CUDA_PATH%\bin\x64;%CUDA_PATH%\nvvm\bin;%PATH%
 Run these from a "x64 Native Tools Command Prompt for VS 2022" (or after
 `vcvars64.bat`) so `nvcc` can find `cl.exe`. A regular CUDA Toolkit install
 works the same way; CMake picks up whichever `nvcc` is on `PATH`.
+
+## Python and PyTorch (denoiser)
+
+The denoiser package (`python/`) pins its dependencies in
+`python/pyproject.toml`. Install it into `.venv` with the CUDA build of PyTorch
+from the PyTorch index, then `pip install -e "python/[dev]"`.
+`python tools/record_environment.py` prints the Python/PyTorch side of the
+environment block for training and inference results.
