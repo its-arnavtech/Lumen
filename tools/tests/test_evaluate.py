@@ -5,6 +5,7 @@
 
 import csv
 import json
+import shutil
 import sys
 import tempfile
 import unittest
@@ -137,7 +138,10 @@ class EvaluateTest(unittest.TestCase):
     def test_methods_root_discovery(self):
         root = self.root / "all_methods"
         root.mkdir()
-        (root / "m1").symlink_to(self.good)
+        try:
+            (root / "m1").symlink_to(self.good, target_is_directory=True)
+        except OSError:  # Windows without Developer Mode cannot create symlinks
+            shutil.copytree(self.good, root / "m1")
         (root / "empty").mkdir()
         found = E.discover_methods(root, [f"extra={self.half}"])
         self.assertEqual(sorted(found), ["extra", "m1"])
