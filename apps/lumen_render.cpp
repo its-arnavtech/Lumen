@@ -22,6 +22,7 @@
 #include "lumen/io/png.h"
 #include "lumen/render/cpu_render.h"
 #include "lumen/render/host_render.h"
+#include "lumen/scene/json.h"
 #include "lumen/scene/loader.h"
 #include "lumen/version.h"
 #if defined(LUMEN_HAS_CUDA)
@@ -240,9 +241,9 @@ int main(int argc, char** argv) {
                   scene.name.c_str(), backend.c_str(), cpu_threads, w, h, s.spp, s.seed, st.milliseconds,
                   static_cast<unsigned long long>(st.rays), st.mrays_per_second(), device.c_str(),
                   emulated ? "true" : "false");
-      if (net)
-        std::printf(", \"denoiser\": \"%s\", \"denoise_device\": \"%s\", \"aov_ms\": %.3f, \"denoise_ms\": %.3f",
-                    args.str("denoise").c_str(), denoise_device.c_str(), aov_ms, denoise_ms);
+      if (net)  // paths can hold backslashes (Windows): quote them as JSON strings
+        std::printf(", \"denoiser\": %s, \"denoise_device\": %s, \"aov_ms\": %.3f, \"denoise_ms\": %.3f",
+                    json::quote(args.str("denoise")).c_str(), json::quote(denoise_device).c_str(), aov_ms, denoise_ms);
       std::printf("}\n");
     } else {
       const std::string label = backend == "cpu" ? "cpu x" + std::to_string(cpu_threads) : backend;

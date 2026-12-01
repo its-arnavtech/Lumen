@@ -1,0 +1,2 @@
+date,scene,width,height,spp,seed,backend,mean_all,mean_r,mean_g,mean_b,mean_sphere,sphere_pixels,pixel_min,pixel_max,pixel_std,deviation_pct,tolerance_pct,pass,ms,commit,dirty,gpu,driver,cuda_toolkit,cpu,logical_cores,os
+20261130-231725,s0_furnace,128,128,1024,1,gpu,1.0,1.0,1.0,1.0,1.0,6668,1.0,1.0,0.0,0.0,1.0,True,16.761,394bd02655672187fc9928884635a4d2dc7135dc,False,NVIDIA GeForce RTX 4060 Laptop GPU,610.74,runtime 13.3,Intel(R) Core(TM) Ultra 9 185H,22,Windows 11 (10.0.26300)
