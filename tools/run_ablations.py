@@ -25,6 +25,7 @@ import yaml
 REPO = Path(__file__).resolve().parent.parent
 BASELINE = "a1_colour_normal_depth"
 SAME_AS_BASELINE = ("a2_demod_on", "a3_gradient_on", "a4_width32")
+NOTES_HEADING = "## Reading the results"
 VARIANTS = {  # variant -> (ablation, what changes)
     "a1_colour_only": ("A1 inputs", "colour only"),
     "a1_colour_normal": ("A1 inputs", "colour + normal"),
@@ -101,7 +102,11 @@ def main(argv: list[str] | None = None) -> int:
     lines += ["", f"`{'`, `'.join(SAME_AS_BASELINE)}` are the baseline configuration and share its row.", "",
               "Per-frame rows, charts and the environment block: `results/ablations/evaluation.csv`, `summary.csv`, "
               "`*.svg`. Development laptop (RTX 4060 Laptop GPU); not the PDD target GPU."]
-    (out / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    readme = out / "README.md"
+    # The hand-written discussion below NOTES_HEADING survives a regenerated table.
+    notes = readme.read_text(encoding="utf-8").partition(NOTES_HEADING) if readme.is_file() else ("", "", "")
+    text = "\n".join(lines) + "\n" + (f"\n{NOTES_HEADING}{notes[2]}" if notes[1] else "")
+    readme.write_text(text, encoding="utf-8", newline="\n")
     print("\n".join(lines))
     return 0
 

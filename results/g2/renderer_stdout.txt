@@ -1,0 +1,18 @@
+dataset 'g2_heldout': 10 frames at 512x512, 1 x 1 spp noisy, 2048 spp reference
+  rays per frame ~ 4.30 G (assuming 8 rays per path)
+  disk ~ 0.07 GB (13 half-float channels per pixel, uncompressed)
+  at 50 Mrays/s: 86.0 s per frame, 0.24 GPU-h total
+  at 150 Mrays/s: 28.7 s per frame, 0.08 GPU-h total
+  at 300 Mrays/s: 14.3 s per frame, 0.04 GPU-h total
+[1/10] held_out frame 0 2.6 s GPU, elapsed 0.0 min, eta 0.4 min
+[2/10] held_out frame 1 2.1 s GPU, elapsed 0.1 min, eta 0.3 min
+[3/10] held_out frame 2 2.0 s GPU, elapsed 0.1 min, eta 0.3 min
+[4/10] held_out frame 3 2.1 s GPU, elapsed 0.2 min, eta 0.3 min
+[5/10] held_out frame 4 2.2 s GPU, elapsed 0.2 min, eta 0.2 min
+[6/10] held_out frame 5 2.2 s GPU, elapsed 0.3 min, eta 0.2 min
+[7/10] held_out frame 6 2.1 s GPU, elapsed 0.3 min, eta 0.1 min
+[8/10] held_out frame 7 2.4 s GPU, elapsed 0.3 min, eta 0.1 min
+[9/10] held_out frame 8 2.3 s GPU, elapsed 0.4 min, eta 0.0 min
+[10/10] held_out frame 9 2.0 s GPU, elapsed 0.4 min, eta 0.0 min
+rendered 10 frame(s), 0.006 GPU-h of kernel time
+wrote data\g2_heldout\manifest.json
