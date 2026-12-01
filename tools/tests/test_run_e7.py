@@ -9,7 +9,6 @@ with a CUDA back end: a real one, or the CPU emulation (-DLUMEN_CUDA_EMU=ON), wh
 
 import csv
 import json
-import math
 import os
 import subprocess
 import sys

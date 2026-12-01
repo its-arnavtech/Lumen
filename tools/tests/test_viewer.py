@@ -8,7 +8,6 @@ ZIP, against the NumPy reader), the metrics, the three view modes, zoom, and fra
 """
 
 import base64
-import json
 import os
 import shutil
 import struct

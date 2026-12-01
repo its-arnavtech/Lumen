@@ -12,6 +12,7 @@ import numpy as np
 import torch
 
 from .exr import read_exr
+from .manifest import split_frames
 from .metrics import gamma_encode, psnr, rmse, ssim
 from .train import git_commit
 
@@ -54,55 +55,53 @@ def evaluate_dataset(
     dataset_root = Path(dataset_root)
     manifest = json.loads((dataset_root / "manifest.json").read_text(encoding="utf-8"))
     rows: list[dict[str, object]] = []
-    scenes = manifest["scenes"].get(split, [])
-    for scene in scenes:
-        for frame in manifest["frames"].get(scene, []):
-            frame_dir = dataset_root / scene / frame
-            reference = read_exr(frame_dir / "ref.exr").astype(np.float32)
-            candidates: dict[str, np.ndarray] = {}
-            if include_noisy:
-                candidates["noisy"] = read_exr(frame_dir / "beauty_s0.exr").astype(np.float32)
-            for method, root in methods.items():
-                path = root / scene / frame / filename
-                if not path.is_file():
-                    rows.append(
-                        {
-                            "method": method,
-                            "split": split,
-                            "scene": scene,
-                            "frame": frame,
-                            "status": "missing",
-                            "path": str(path),
-                            "commit_hash": git_commit(),
-                        }
-                    )
-                    continue
-                candidates[method] = read_exr(path).astype(np.float32)
-            for method, prediction in candidates.items():
-                if prediction.shape != reference.shape:
-                    rows.append(
-                        {
-                            "method": method,
-                            "split": split,
-                            "scene": scene,
-                            "frame": frame,
-                            "status": "shape_mismatch",
-                            "commit_hash": git_commit(),
-                        }
-                    )
-                    continue
-                metrics = image_metrics(prediction, reference)
+    for scene, frame in split_frames(manifest, split):
+        frame_dir = dataset_root / scene / frame
+        reference = read_exr(frame_dir / "ref.exr").astype(np.float32)
+        candidates: dict[str, np.ndarray] = {}
+        if include_noisy:
+            candidates["noisy"] = read_exr(frame_dir / "beauty_s0.exr").astype(np.float32)
+        for method, root in methods.items():
+            path = root / scene / frame / filename
+            if not path.is_file():
                 rows.append(
                     {
                         "method": method,
                         "split": split,
                         "scene": scene,
                         "frame": frame,
-                        "status": "ok",
-                        **metrics,
+                        "status": "missing",
+                        "path": str(path),
                         "commit_hash": git_commit(),
                     }
                 )
+                continue
+            candidates[method] = read_exr(path).astype(np.float32)
+        for method, prediction in candidates.items():
+            if prediction.shape != reference.shape:
+                rows.append(
+                    {
+                        "method": method,
+                        "split": split,
+                        "scene": scene,
+                        "frame": frame,
+                        "status": "shape_mismatch",
+                        "commit_hash": git_commit(),
+                    }
+                )
+                continue
+            metrics = image_metrics(prediction, reference)
+            rows.append(
+                {
+                    "method": method,
+                    "split": split,
+                    "scene": scene,
+                    "frame": frame,
+                    "status": "ok",
+                    **metrics,
+                    "commit_hash": git_commit(),
+                }
+            )
     if output:
         write_csv(rows, output)
     return rows

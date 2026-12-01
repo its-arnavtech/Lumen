@@ -13,6 +13,7 @@ import sys
 import time
 from pathlib import Path
 
+from .manifest import split_frames
 from .train import git_commit
 
 
@@ -82,16 +83,15 @@ def run_oidn_split(
     dataset_root = Path(dataset_root)
     manifest = json.loads((dataset_root / "manifest.json").read_text(encoding="utf-8"))
     results = []
-    for scene in manifest["scenes"].get(split, []):
-        for frame in manifest["frames"][scene]:
-            results.append(
-                run_oidn_frame(
-                    dataset_root / scene / frame,
-                    Path(output_root) / scene / frame,
-                    seed=seed,
-                    executable=executable,
-                )
+    for scene, frame in split_frames(manifest, split):
+        results.append(
+            run_oidn_frame(
+                dataset_root / scene / frame,
+                Path(output_root) / scene / frame,
+                seed=seed,
+                executable=executable,
             )
+        )
     return results
 
 

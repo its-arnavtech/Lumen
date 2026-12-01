@@ -25,7 +25,6 @@ H = W = 16
 
 def build(root: Path):
     """2 scenes x 2 frames, 2 noisy seeds. ref is a ramp; noisy = ref + a fixed offset per seed."""
-    rng = np.random.default_rng(0)
     data, good, half = root / "data", root / "good", root / "half"
     for scene in ("a", "b"):
         for f in range(2):
@@ -85,7 +84,9 @@ class EvaluateTest(unittest.TestCase):
 
     def test_half_denoised_error_is_half_the_noisy_error(self):
         rows = self.run_eval()
-        pick = lambda m: next(x for x in rows if x["method"] == m and x["scene"] == "a" and x["frame"] == "0001" and x["seed"] == 0)
+        def pick(m):
+            return next(x for x in rows if x["method"] == m and x["scene"] == "a" and x["frame"] == "0001" and x["seed"] == 0)
+
         self.assertAlmostEqual(pick("half")["rmse_linear"], pick("noisy")["rmse_linear"] / 2, delta=2e-4)  # EXR is half-float
 
     def test_runtime_columns(self):

@@ -155,7 +155,6 @@ class BaselineTest(unittest.TestCase):
 
     def test_atrous_demodulation_keeps_albedo_texture(self):
         # Irradiance is constant, albedo alternates: the filter must not smear the texture.
-        rng = np.random.default_rng(4)
         albedo = np.where((np.arange(W)[None, :, None] // 2) % 2 == 0, 0.9, 0.2).astype(np.float32) * np.ones((H, W, 3), np.float32)
         img = (albedo * 0.8).astype(np.float32)
         g = {"albedo": albedo, "normal": np.tile(np.array([0, 0, 1], np.float32), (H, W, 1)), "depth": np.full((H, W), 3.0, np.float32)}

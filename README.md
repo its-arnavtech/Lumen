@@ -10,6 +10,30 @@ quality do the GPU and the AI denoiser each buy us? See the
 [Proof of Concept](Lumen_Proof_of_Concept.docx). Work is tracked in the
 [roadmap issue](https://github.com/its-arnavtech/Lumen/issues/43).
 
+## Quick start
+
+Build (CUDA optional; see [Building](#building)), then render and denoise in one command with the
+trained model that ships in `models/` (`poc_toy.lwt`, the PoC model; `v1_lean.lwt`, trained on dataset v1, replaces it once its training run lands):
+
+```
+build/apps/lumen_render --scene demo --backend gpu --res 1024x768 --spp 1 --denoise models/poc_toy.lwt --png demo.png --png-noisy demo_1spp.png
+build/apps/lumen_live --scene demo --denoise models/poc_toy.lwt        # interactive viewer (Windows)
+```
+
+`--scene` takes a built-in name (`--list-scenes`) or any JSON scene file (`scenes/`,
+[format](docs/SCENE_FORMAT.md)); OBJ meshes can be referenced from it. Without a GPU, use
+`--backend cpu`; the denoiser then runs on the CPU, which is correct but slow.
+
+Train your own model end to end (render the dataset, train, export, evaluate against the classical
+baselines), resumable at every step:
+
+```
+pip install -e "python/[dev]"         # PyTorch with CUDA: see ENVIRONMENT.md
+python tools/run_denoiser_pipeline.py  # dataset v1 lean -> models/v1_lean.lwt -> results/eval/
+```
+
+Results and how they were measured: [results/](results/), [docs/DENOISER_NATIVE.md](docs/DENOISER_NATIVE.md).
+
 ## Layout
 
 | Path | Contents |
@@ -21,8 +45,11 @@ quality do the GPU and the AI denoiser each buy us? See the
 | `src/lumen/bvh/` | BVH construction (host) |
 | `src/lumen/io/` | Half-float EXR reader/writer |
 | `src/lumen/render/` | Host reference renderer, multithreaded CPU back end |
-| `src/lumen/gpu/` | CUDA back end |
-| `apps/` | Command-line tools (`lumen_render`, ...) |
+| `src/lumen/gpu/` | CUDA back end, CUDA denoiser (tensor-core U-Net inference) |
+| `src/lumen/denoise/` | Denoiser weight loader and CPU reference ([docs](docs/DENOISER_NATIVE.md)) |
+| `python/` | Denoiser package: data contract, training, PyTorch inference, evaluation |
+| `models/` | Trained denoiser weights (`.lwt`, from `lumen-export-weights`) |
+| `apps/` | Command-line tools (`lumen_render`, `lumen_denoise`, `lumen_live`, `lumen_dataset`, ...) |
 | `tests/` | C++ unit tests (`ctest`) |
 | `tools/` | Python helpers (environment capture, dataset driver, ...) |
 | `configs/` | Dataset and benchmark configurations |

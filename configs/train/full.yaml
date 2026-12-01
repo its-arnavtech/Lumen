@@ -1,5 +1,5 @@
 # Full dataset v1 training configuration. Run only through the GPU job queue.
-data_root: data/memmaps/dataset_v1
+data_root: data/memmaps/v1_lean
 output_dir: outputs/full_v1
 train_split: train
 val_split: val
@@ -12,7 +12,7 @@ depth: 4
 use_normal: true
 use_depth: true
 demodulate: true
-firefly_clamp: 10.0
+firefly_clamp: 64.0
 colour_scaling: true
 learning_rate: 0.001
 weight_decay: 0.0001
@@ -24,3 +24,6 @@ channels_last: true
 device: cuda
 validation_batches: 16
 overfit_iterations: 200
+input_transform: log1p
+depth_normalize: true
+checkpoint_every: 25

@@ -1,0 +1,30 @@
+# PoC E6: toy denoiser on the renderer's poc_toy set (S1 + S2 train views 0-44,
+# held-out views 45-59 for validation, unseen S4 for test). 256x256 frames.
+data_root: data/memmaps/poc_toy
+output_dir: outputs/poc_toy
+train_split: train
+val_split: val
+crop_size: 128
+batch_size: 16
+epochs: 120
+num_workers: 4
+base_width: 32
+depth: 4
+use_normal: true
+use_depth: true
+demodulate: true
+firefly_clamp: 64.0
+colour_scaling: true
+learning_rate: 0.001
+weight_decay: 0.0001
+colour_weight: 0.9
+gradient_weight: 0.1
+seed: 0
+amp: true
+channels_last: true
+device: cuda
+validation_batches: 16
+overfit_iterations: 200
+input_transform: log1p
+depth_normalize: true
+checkpoint_every: 0

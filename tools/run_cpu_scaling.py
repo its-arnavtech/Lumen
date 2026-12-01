@@ -106,7 +106,7 @@ def main() -> int:
             w.writerow({"date": stamp, **r, **{k: env.get(k) for k in ENV_FIELDS}})
     shutil.copyfile(path, args.out / "latest.csv")
 
-    lines = [f"# CPU back end thread scaling", "",
+    lines = ["# CPU back end thread scaling", "",
              f"{args.scene}, {args.res}x{args.res}, {args.spp} spp, median of {args.repeats}. Run {stamp} at commit "
              f"`{env['commit'][:12]}`{' (dirty tree)' if env.get('dirty') else ''} on {env['cpu']} "
              f"({cores} logical cores), {env['os']}.", "",

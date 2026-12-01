@@ -262,7 +262,7 @@ def write_summary(path: Path, f: dict, rows: list[dict], slope: float, se: float
         "- If this fails, nothing downstream is trusted until it is fixed (issue #11).", "",
         f"Reproduce: `python tools/run_e1.py --backend {args.backend}`.", "",
     ]
-    path.write_text("\n".join(l for l in lines if l is not None) + "\n")
+    path.write_text("\n".join(line for line in lines if line is not None) + "\n")
 
 
 if __name__ == "__main__":
