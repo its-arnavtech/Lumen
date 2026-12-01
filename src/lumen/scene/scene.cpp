@@ -66,8 +66,16 @@ void SceneBuilder::add_plane(const Vec3& normal, const Vec3& point, uint32_t mat
   scene_.planes.push_back({n, dot(n, point), material});
 }
 
+void SceneBuilder::add_plane_offset(const Vec3& unit_normal, float offset, uint32_t material) {
+  scene_.planes.push_back({unit_normal, offset, material});
+}
+
 void SceneBuilder::add_triangle(const Vec3& a, const Vec3& b, const Vec3& c, uint32_t material) {
   scene_.triangles.push_back({a, b - a, c - a, material});
+}
+
+void SceneBuilder::add_triangle_edges(const Vec3& v0, const Vec3& e1, const Vec3& e2, uint32_t material) {
+  scene_.triangles.push_back({v0, e1, e2, material});
 }
 
 void SceneBuilder::add_quad(const Vec3& corner, const Vec3& u, const Vec3& v, uint32_t material) {

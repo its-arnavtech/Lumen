@@ -60,6 +60,11 @@ class SceneBuilder {
   void add_sphere(const Vec3& center, float radius, uint32_t material);
   void add_plane(const Vec3& normal, const Vec3& point, uint32_t material);
   void add_triangle(const Vec3& a, const Vec3& b, const Vec3& c, uint32_t material);
+  // Triangle from its stored form (v0 and the two edges); exact, so a scene
+  // that was exported with its edges reloads bit for bit.
+  void add_triangle_edges(const Vec3& v0, const Vec3& e1, const Vec3& e2, uint32_t material);
+  // Plane from a unit normal and its offset (dot(normal, p) == offset), stored as given.
+  void add_plane_offset(const Vec3& unit_normal, float offset, uint32_t material);
   // Parallelogram as two triangles; the front side faces cross(u, v).
   void add_quad(const Vec3& corner, const Vec3& u, const Vec3& v, uint32_t material);
   // Axis-aligned box (12 triangles, outward normals), optionally rotated about

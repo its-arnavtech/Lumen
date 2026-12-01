@@ -10,6 +10,9 @@ add_library(lumen STATIC
   lumen/scene/scene.cpp
   lumen/scene/builtin.cpp
   lumen/scene/loader.cpp
+  lumen/scene/json.cpp
+  lumen/scene/mesh.cpp
+  lumen/scene/scene_json.cpp
   lumen/bvh/bvh.cpp
   lumen/render/host_render.cpp
   lumen/render/cpu_render.cpp
