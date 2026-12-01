@@ -18,6 +18,9 @@ python tools/render_demo.py --frames 48        # longer orbit for the replay vie
 | `orbit/` | camera orbit (manifest + frames: 2 noisy seeds, 1024-spp references) | replay viewer (#26) and live demo |
 | `previews/` | `hero_noisy_vs_reference.png`, `hero_noisy_1spp.png`, `hero_reference.png`, `hero_aovs.png`, `orbit_contact_sheet.png` | slides, README |
 
+Open the results with the replay viewer ([`viewer/index.html`](../viewer/README.md)): choose **Add folder…** for `renders/demo`
+and for the folder of denoised outputs.
+
 Hand-off: run the denoiser on `hero/` and on each `orbit/demo/<frame>/`
 folder (inputs `beauty_s0.exr` + AOVs), then open the folders in the replay
 viewer for noisy | denoised | reference with the split slider (PDD §10).

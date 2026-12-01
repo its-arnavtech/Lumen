@@ -15,6 +15,7 @@ quality do the GPU and the AI denoiser each buy us? See the
 | Path | Contents |
 | --- | --- |
 | `src/lumen/core/` | Shared core compiled for host and device (`__host__ __device__`): math, RNG, camera, intersection, BSDFs, integrator |
+| `viewer/` | Replay viewer: one HTML page, opens frame directories and denoised outputs ([README](viewer/README.md)) |
 | `scenes/` | Scene library: the seven dataset v1 scenes, the PoC/demo scenes as JSON, procedural OBJ meshes ([README](scenes/README.md), [previews](docs/scenes/previews.md)) |
 | `src/lumen/scene/` | In-memory scene, scene builder, built-in PoC scenes, JSON scene loader and exporter, OBJ import |
 | `src/lumen/bvh/` | BVH construction (host) |

@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumen replay viewer</title>
+<style>
+  :root { color-scheme: dark; --bg:#14161a; --panel:#1c1f25; --line:#2d323b; --fg:#e6e8eb; --dim:#9aa3af; --accent:#4f9cf9; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--fg); font: 13px/1.4 system-ui, sans-serif; }
+  body { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; }
+  header { display: flex; gap: 10px; align-items: center; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 14px; margin: 0 8px 0 0; font-weight: 600; }
+  button, select, input[type=number] { background: #262b33; color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; font: inherit; }
+  button:hover:not(:disabled) { border-color: var(--accent); cursor: pointer; }
+  button.on { background: #24477a; border-color: var(--accent); }
+  #status { color: var(--dim); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  main { display: grid; grid-template-columns: 250px 1fr; min-height: 0; }
+  aside { background: var(--panel); border-right: 1px solid var(--line); padding: 10px 12px; overflow-y: auto; }
+  aside label { display: block; margin: 10px 0 3px; color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  aside select, aside input[type=range] { width: 100%; }
+  .row { display: flex; gap: 4px; } .row > * { flex: 1; }
+  #stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+  #panels { flex: 1; display: flex; gap: 2px; min-height: 0; background: #000; }
+  .panel { position: relative; flex: 1; min-width: 0; overflow: hidden; background: #0b0c0e; }
+  .panel canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #info { padding: 4px 12px; background: var(--panel); border-top: 1px solid var(--line); color: var(--dim); font-family: ui-monospace, monospace; font-size: 12px; min-height: 26px; white-space: pre; overflow: hidden; }
+  footer { background: var(--panel); border-top: 1px solid var(--line); padding: 6px 12px; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; }
+  #chart { width: 100%; height: 54px; display: block; cursor: pointer; background: #111317; border: 1px solid var(--line); border-radius: 4px; }
+  #drop { position: absolute; inset: 0; display: none; place-items: center; background: rgba(20,22,26,.85); font-size: 18px; z-index: 5; border: 2px dashed var(--accent); }
+  #empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--dim); pointer-events: none; padding: 40px; }
+  #empty b { color: var(--fg); }
+  .hint { color: var(--dim); font-size: 11px; margin-top: 12px; }
+  kbd { background: #262b33; border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; font-size: 11px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Lumen replay viewer</h1>
+  <button id="open" title="Pick a dataset, a method output or an evaluation folder">Add folder…</button>
+  <button id="clear" title="Forget everything that was opened">Clear</button>
+  <input id="picker" type="file" webkitdirectory multiple hidden>
+  <span id="status">Nothing opened yet.</span>
+</header>
+<main>
+  <aside>
+    <label for="scene">Scene</label><select id="scene"></select>
+    <label>View</label>
+    <div class="row" id="modes">
+      <button data-mode="side" class="on" title="1">Side by side</button>
+      <button data-mode="split" title="2">Split</button>
+      <button data-mode="single" title="3">Single</button>
+    </div>
+    <label for="slotA">Left / first</label><select id="slotA"></select>
+    <label for="slotB">Right / second</label><select id="slotB"></select>
+    <label for="slotC">Third (side by side)</label><select id="slotC"></select>
+    <label for="seed">Noisy seed</label><select id="seed"></select>
+    <label for="tonemap">Tonemapping</label>
+    <select id="tonemap">
+      <option value="gamma22">Gamma 2.2 (as the metrics)</option>
+      <option value="srgb">sRGB</option>
+      <option value="linear">Linear (clamped)</option>
+      <option value="reinhard">Reinhard</option>
+      <option value="aces">ACES (Narkowicz fit)</option>
+    </select>
+    <label>Exposure <span id="expLabel">+0.0</span> stops</label>
+    <input id="exposure" type="range" min="-6" max="6" step="0.1" value="0">
+    <label>Zoom</label>
+    <div class="row"><button id="fit">Fit</button><button id="z100">1:1</button><button id="z200">2:1</button><button id="z400">4:1</button></div>
+    <div class="hint">
+      Wheel zooms at the cursor, drag pans (in Split view, drag the handle to move the split).<br>
+      <kbd>←</kbd> <kbd>→</kbd> frame, <kbd>space</kbd> play, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> view, <kbd>F</kbd> fit, <kbd>[</kbd> <kbd>]</kbd> exposure.<br><br>
+      Open a dataset folder (<code>&lt;scene&gt;/&lt;frame&gt;/ref.exr</code>, <code>beauty_s*.exr</code>, AOVs), method output folders
+      (<code>&lt;method&gt;/&lt;scene&gt;/&lt;frame&gt;/denoised_s*.exr</code>) and optionally an <code>evaluation.csv</code>, one after another or
+      all at once. Files stay in this browser tab; nothing is uploaded.
+    </div>
+  </aside>
+  <section id="stage">
+    <div id="panels"></div>
+    <div id="info">Hover over an image for pixel values.</div>
+    <div id="empty"><div><b>Add folder…</b> or drop a folder here.<br>Dataset frames, denoised outputs and an evaluation CSV can be opened together.</div></div>
+    <div id="drop">Drop folders to open them</div>
+  </section>
+</main>
+<footer>
+  <div class="row" style="min-width:210px">
+    <button id="prev" title="←">◀</button><button id="play" title="space">▶ Play</button><button id="next" title="→">▶|</button>
+    <select id="fps" title="frames per second"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>24</option></select>
+  </div>
+  <div>
+    <canvas id="chart" width="900" height="54"></canvas>
+  </div>
+  <div style="min-width:230px;text-align:right">
+    <span id="frameLabel">–</span>
+    <button id="psnrAll" title="Decode every frame of the scene and chart the gamma PSNR of the shown images">PSNR chart</button>
+  </div>
+</footer>
+
+<script>
+'use strict';
+/* ====================================================================================================
+   EXR decoding (uncompressed, ZIPS, ZIP; HALF and FLOAT scanline images)
+   ==================================================================================================== */
+let HALF_LUT = null;
+function halfTable() {
+  if (HALF_LUT) return HALF_LUT;
+  HALF_LUT = new Float32Array(65536);
+  const f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer);
+  for (let h = 0; h < 65536; h++) {
+    const s = (h & 0x8000) << 16, e = (h >> 10) & 0x1f, m = h & 0x3ff;
+    if (e === 0) { HALF_LUT[h] = (s ? -1 : 1) * m * Math.pow(2, -24); }
+    else if (e === 31) { u32[0] = s | 0x7f800000 | (m << 13); HALF_LUT[h] = f32[0]; }
+    else { u32[0] = s | ((e + 112) << 23) | (m << 13); HALF_LUT[h] = f32[0]; }
+  }
+  return HALF_LUT;
+}
+
+async function inflate(bytes) {
+  const ds = new DecompressionStream('deflate');
+  const out = new Response(new Blob([bytes]).stream().pipeThrough(ds));
+  return new Uint8Array(await out.arrayBuffer());
+}
+
+function exrUnpredict(tmp) {  // OpenEXR ZIP: undo the delta predictor, then re-interleave the two halves
+  const n = tmp.length;
+  for (let i = 1; i < n; i++) tmp[i] = (tmp[i - 1] + tmp[i] - 128) & 255;
+  const out = new Uint8Array(n), half = (n + 1) >> 1;
+  let s = 0, a = 0, b = half;
+  for (;;) { if (a < n) out[s++] = tmp[a++]; else break; if (b < n) out[s++] = tmp[b++]; else break; }
+  return out;
+}
+
+async function decodeEXR(buf) {
+  const dv = new DataView(buf), u8 = new Uint8Array(buf), dec = new TextDecoder();
+  if (buf.byteLength < 16 || dv.getUint32(0, true) !== 20000630) throw new Error('not an OpenEXR file');
+  const version = dv.getUint32(4, true);
+  if (version & 0x200) throw new Error('tiled EXR files are not supported');
+  if (version & 0x800) throw new Error('deep EXR files are not supported');
+  const cstr = p => { let e = p; while (e < u8.length && u8[e] !== 0) e++; return [dec.decode(u8.subarray(p, e)), e + 1]; };
+  let pos = 8, channels = [], compression = 0, win = null;
+  for (;;) {
+    let name; [name, pos] = cstr(pos);
+    if (!name) break;
+    let type; [type, pos] = cstr(pos);
+    const size = dv.getInt32(pos, true); pos += 4;
+    const start = pos;
+    if (name === 'channels') {
+      let p = start;
+      while (u8[p] !== 0) {
+        let cn; [cn, p] = cstr(p);
+        const ptype = dv.getInt32(p, true), xs = dv.getInt32(p + 8, true), ys = dv.getInt32(p + 12, true);
+        p += 16;
+        channels.push({ name: cn, ptype, xs, ys });
+      }
+    } else if (name === 'compression') compression = u8[start];
+    else if (name === 'dataWindow') win = [dv.getInt32(start, true), dv.getInt32(start + 4, true), dv.getInt32(start + 8, true), dv.getInt32(start + 12, true)];
+    pos = start + size;
+  }
+  if (!win || !channels.length) throw new Error('EXR header is missing channels or dataWindow');
+  if (![0, 2, 3].includes(compression)) throw new Error('EXR compression ' + compression + ' is not supported (use uncompressed or ZIP)');
+  for (const c of channels) {
+    if (c.ptype === 0) throw new Error('UINT channels are not supported');
+    if (c.xs !== 1 || c.ys !== 1) throw new Error('subsampled channels are not supported');
+  }
+  const w = win[2] - win[0] + 1, h = win[3] - win[1] + 1, lpb = compression === 3 ? 16 : 1;
+  const nChunks = Math.ceil(h / lpb), tablePos = pos;
+  const bytesOf = c => (c.ptype === 1 ? 2 : 4);
+  const planes = channels.map(() => new Float32Array(w * h)), lut = halfTable();
+  const jobs = [];
+  for (let k = 0; k < nChunks; k++) {
+    const off = Number(dv.getBigUint64(tablePos + 8 * k, true));
+    const y = dv.getInt32(off, true) - win[1], size = dv.getInt32(off + 4, true);
+    const lines = Math.min(lpb, h - y);
+    const raw = u8.subarray(off + 8, off + 8 + size);
+    jobs.push((async () => {
+      let data = raw;
+      const expect = lines * w * channels.reduce((s, c) => s + bytesOf(c), 0);
+      if (compression !== 0 && size < expect) data = exrUnpredict(await inflate(raw));
+      const v = new DataView(data.buffer, data.byteOffset, data.byteLength);
+      let p = 0;
+      for (let l = 0; l < lines; l++) {
+        for (let ci = 0; ci < channels.length; ci++) {
+          const c = channels[ci], dst = planes[ci], row = (y + l) * w;
+          if (c.ptype === 1) { for (let x = 0; x < w; x++, p += 2) dst[row + x] = lut[v.getUint16(p, true)]; }
+          else { for (let x = 0; x < w; x++, p += 4) dst[row + x] = v.getFloat32(p, true); }
+        }
+      }
+    })());
+  }
+  await Promise.all(jobs);
+  const names = channels.map(c => c.name), by = n => planes[names.indexOf(n)];
+  const rgb = new Float32Array(w * h * 3);
+  const R = by('R'), G = by('G'), B = by('B');
+  if (R && G && B) { for (let i = 0; i < w * h; i++) { rgb[3 * i] = R[i]; rgb[3 * i + 1] = G[i]; rgb[3 * i + 2] = B[i]; } }
+  else { const g = planes[0]; for (let i = 0; i < w * h; i++) rgb[3 * i] = rgb[3 * i + 1] = rgb[3 * i + 2] = g[i]; }
+  return { w, h, rgb, channels: names };
+}
+
+/* ====================================================================================================
+   Tone mapping and metrics
+   ==================================================================================================== */
+const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
+const TONEMAPS = {
+  linear: v => clamp01(v),
+  gamma22: v => Math.pow(clamp01(v), 1 / 2.2),
+  srgb: v => { v = clamp01(v); return v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; },
+  reinhard: v => Math.pow(clamp01(v / (1 + v)), 1 / 2.2),
+  aces: v => Math.pow(clamp01((v * (2.51 * v + 0.03)) / (v * (2.43 * v + 0.59) + 0.14)), 1 / 2.2),
+};
+
+function toImageData(img, tonemap, exposure) {
+  const out = new ImageData(img.w, img.h), d = out.data, n = img.w * img.h;
+  if (img.raw) {
+    for (let i = 0; i < n; i++) { d[4 * i] = clamp01(img.rgb[3 * i]) * 255 + 0.5; d[4 * i + 1] = clamp01(img.rgb[3 * i + 1]) * 255 + 0.5; d[4 * i + 2] = clamp01(img.rgb[3 * i + 2]) * 255 + 0.5; d[4 * i + 3] = 255; }
+    return out;
+  }
+  const f = TONEMAPS[tonemap], k = Math.pow(2, exposure), lutN = 4096, lut = new Uint8Array(lutN + 1);
+  // v in [0, 16] mapped through a 4096-entry table; values above 16 map as 16 (all tone curves have saturated by then)
+  for (let i = 0; i <= lutN; i++) lut[i] = f(i / lutN * 16) * 255 + 0.5;
+  for (let i = 0; i < n; i++) {
+    for (let c = 0; c < 3; c++) {
+      let v = img.rgb[3 * i + c] * k;
+      if (!(v > 0)) v = 0;                        // negative and NaN
+      d[4 * i + c] = lut[v >= 16 ? lutN : Math.round(v / 16 * lutN)];
+    }
+    d[4 * i + 3] = 255;
+  }
+  return out;
+}
+
+function metricsVs(img, ref) {
+  if (img.w !== ref.w || img.h !== ref.h) return null;
+  let seG = 0, seL = 0; const n = img.w * img.h * 3;
+  for (let i = 0; i < n; i++) {
+    const a = img.rgb[i], b = ref.rgb[i], dl = a - b;
+    seL += dl * dl;
+    const dg = Math.pow(clamp01(a), 1 / 2.2) - Math.pow(clamp01(b), 1 / 2.2);
+    seG += dg * dg;
+  }
+  const psnr = mse => (mse === 0 ? 100 : Math.min(100, -10 * Math.log10(mse)));
+  return { psnr_gamma: psnr(seG / n), psnr_linear: psnr(seL / n), rmse_linear: Math.sqrt(seL / n) };
+}
+
+/* ====================================================================================================
+   Result-set model: which images exist for which scene / frame / source
+   ==================================================================================================== */
+const S = {
+  files: new Map(),          // key -> File ; key = scene|frame|kind|method
+  scenes: new Map(),         // scene -> Set(frame)
+  methods: new Set(),
+  seeds: new Set(),
+  csv: new Map(),            // method|scene|frame|seed -> row
+  csvRows: 0,
+  scene: null, frames: [], fi: 0,
+  mode: 'side', slots: ['noisy', null, 'ref'], seed: 0,
+  tonemap: 'gamma22', exposure: 0,
+  view: null,                // null = fit; else {z, cx, cy}
+  split: 0.5, playing: null,
+  cache: new Map(), metrics: new Map(), chartData: null, shown: [], errors: new Map(),
+};
+const $ = id => document.getElementById(id);
+const keyOf = (scene, frame, kind, method = '') => `${scene}|${frame}|${kind}|${method}`;
+
+function classify(parts) {
+  const file = parts[parts.length - 1], m = file.match(/^(beauty_s(\d+)|denoised_s(\d+)|albedo|normal|depth|ref)\.exr$/);
+  if (!m) return null;
+  const frame = parts.length >= 2 ? parts[parts.length - 2] : '0';
+  const scene = parts.length >= 3 ? parts[parts.length - 3] : '(frame)';
+  const kind = m[1].replace(/\.exr$/, '');
+  const method = m[3] !== undefined ? (parts.length >= 4 ? parts[parts.length - 4] : '(denoised)') : '';
+  return { scene, frame, kind, method, seed: m[2] !== undefined ? +m[2] : m[3] !== undefined ? +m[3] : null };
+}
+
+function parseCSV(text) {
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ',') { row.push(cur); cur = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cur); cur = ''; if (row.length > 1 || row[0] !== '') rows.push(row); row = []; }
+    else cur += ch;
+  }
+  if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+  return rows;
+}
+
+async function ingest(entries) {          // entries: [{path, file}]
+  let added = 0;
+  for (const { path, file } of entries) {
+    const parts = path.split('/').filter(Boolean), name = parts[parts.length - 1] || '';
+    if (/\.csv$/i.test(name)) {
+      const rows = parseCSV(await file.text());
+      if (rows.length < 2) continue;
+      const head = rows[0], ix = n => head.indexOf(n);
+      if (ix('method') < 0 || ix('frame') < 0 || ix('psnr_gamma') < 0) continue;   // not an evaluation.csv
+      for (const r of rows.slice(1)) {
+        if (ix('status') >= 0 && r[ix('status')] !== 'ok') continue;
+        const rec = {}; head.forEach((h, i) => { rec[h] = r[i]; });
+        S.csv.set(`${rec.method}|${rec.scene}|${rec.frame}|${rec.seed}`, rec); S.csvRows++;
+      }
+      continue;
+    }
+    const c = classify(parts);
+    if (!c) continue;
+    S.files.set(keyOf(c.scene, c.frame, c.kind, c.method), file);
+    if (!S.scenes.has(c.scene)) S.scenes.set(c.scene, new Set());
+    S.scenes.get(c.scene).add(c.frame);
+    if (c.method) S.methods.add(c.method);
+    if (c.seed !== null) S.seeds.add(c.seed);
+    added++;
+  }
+  S.cache.clear(); S.metrics.clear(); S.chartData = null;
+  refreshControls();
+  return added;
+}
+
+function sortedFrames(scene) {
+  return [...(S.scenes.get(scene) || [])].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+
+function sourceList() {
+  const out = [['noisy', 'Noisy (beauty)']];
+  for (const m of [...S.methods].sort()) out.push(['m:' + m, m]);
+  out.push(['ref', 'Reference'], ['albedo', 'Albedo'], ['normal', 'Normal'], ['depth', 'Depth']);
+  return out;
+}
+
+function fileFor(src, scene, frame) {
+  if (src === 'noisy') return S.files.get(keyOf(scene, frame, 'beauty_s' + S.seed));
+  if (src.startsWith('m:')) return S.files.get(keyOf(scene, frame, 'denoised_s' + S.seed, src.slice(2)));
+  return S.files.get(keyOf(scene, frame, src));
+}
+
+async function getImage(src, scene, frame) {
+  const file = fileFor(src, scene, frame);
+  if (!file) return null;
+  const ck = `${scene}|${frame}|${src}|${src === 'noisy' || src.startsWith('m:') ? S.seed : ''}`;
+  if (S.cache.has(ck)) { const e = S.cache.get(ck); S.cache.delete(ck); S.cache.set(ck, e); return e; }
+  let img;
+  try { img = await decodeEXR(await file.arrayBuffer()); }
+  catch (e) { S.errors.set(ck, e.message); throw new Error(`${file.name}: ${e.message}`); }
+  if (src === 'normal') { for (let i = 0; i < img.rgb.length; i++) img.rgb[i] = img.rgb[i] * 0.5 + 0.5; img.raw = true; }
+  if (src === 'depth') { let mx = 0; for (let i = 0; i < img.rgb.length; i += 3) mx = Math.max(mx, img.rgb[i]); for (let i = 0; i < img.rgb.length; i++) img.rgb[i] = mx > 0 ? img.rgb[i] / mx : 0; img.raw = true; }
+  img.key = ck;
+  S.cache.set(ck, img);
+  while (S.cache.size > 48) S.cache.delete(S.cache.keys().next().value);
+  return img;
+}
+
+/* ====================================================================================================
+   Controls
+   ==================================================================================================== */
+function fillSelect(sel, items, value) {
+  sel.innerHTML = '';
+  for (const [v, label] of items) { const o = document.createElement('option'); o.value = v; o.textContent = label; sel.appendChild(o); }
+  if (items.some(([v]) => v === value)) sel.value = value;
+}
+
+function refreshControls() {
+  const scenes = [...S.scenes.keys()].sort();
+  fillSelect($('scene'), scenes.map(s => [s, s]), S.scene);
+  S.scene = scenes.includes(S.scene) ? S.scene : scenes[0] || null;
+  $('scene').value = S.scene || '';
+  S.frames = S.scene ? sortedFrames(S.scene) : [];
+  S.fi = Math.min(S.fi, Math.max(0, S.frames.length - 1));
+  const src = sourceList(), firstMethod = [...S.methods].sort()[0];
+  const want = [S.slots[0] || 'noisy', S.slots[1] || (firstMethod ? 'm:' + firstMethod : 'ref'), S.slots[2] || 'ref'];
+  ['slotA', 'slotB', 'slotC'].forEach((id, i) => { fillSelect($(id), src, want[i]); S.slots[i] = $(id).value; });
+  fillSelect($('seed'), [...S.seeds].sort((a, b) => a - b).map(s => [String(s), 's' + s]), String(S.seed));
+  S.seed = +($('seed').value || 0);
+  $('empty').style.display = S.files.size ? 'none' : 'grid';
+  const nf = [...S.scenes.values()].reduce((a, s) => a + s.size, 0);
+  $('status').textContent = S.files.size
+    ? `${S.scenes.size} scene${S.scenes.size > 1 ? 's' : ''}, ${nf} frame${nf !== 1 ? 's' : ''}, ${S.methods.size} method${S.methods.size !== 1 ? 's' : ''}` +
+      (S.methods.size ? ` (${[...S.methods].sort().join(', ')})` : '') + (S.csvRows ? `, ${S.csvRows} evaluation rows` : '')
+    : 'Nothing opened yet.';
+  render();
+}
+
+/* ====================================================================================================
+   Drawing
+   ==================================================================================================== */
+let renderToken = 0;
+const dispCache = new WeakMap();    // img -> {key, canvas}
+
+function dispCanvas(img) {
+  const key = `${S.tonemap}|${S.exposure}`;
+  let e = dispCache.get(img);
+  if (!e || e.key !== key) {
+    const c = document.createElement('canvas'); c.width = img.w; c.height = img.h;
+    c.getContext('2d').putImageData(toImageData(img, S.tonemap, S.exposure), 0, 0);
+    e = { key, canvas: c }; dispCache.set(img, e);
+  }
+  return e.canvas;
+}
+
+function transformFor(img, pw, ph) {
+  let z, cx, cy;
+  if (!S.view) { z = Math.min(pw / img.w, ph / img.h) * 0.98; cx = img.w / 2; cy = img.h / 2; }
+  else ({ z, cx, cy } = S.view);
+  return { z, ox: pw / 2 - cx * z, oy: ph / 2 - cy * z, cx, cy };
+}
+
+function metricsFor(src, img, ref, scene, frame) {
+  if (!img || !ref || src === 'ref' || img.raw) return null;
+  const k = `${scene}|${frame}|${src}|${S.seed}`;
+  if (S.metrics.has(k)) return S.metrics.get(k);
+  const methodName = src === 'noisy' ? 'noisy' : src.slice(2);
+  const row = S.csv.get(`${methodName}|${scene}|${frame}|${S.seed}`);
+  let m = metricsVs(img, ref);
+  if (m) m = { ...m, source: 'live' };
+  if (row && m) m = { ...m, csv_psnr_gamma: +row.psnr_gamma, csv_ssim_gamma: row.ssim_gamma !== undefined ? +row.ssim_gamma : undefined };
+  S.metrics.set(k, m);
+  return m;
+}
+
+function label(src) { return src === 'noisy' ? `noisy s${S.seed}` : src.startsWith('m:') ? `${src.slice(2)} s${S.seed}` : src === 'ref' ? 'reference' : src; }
+
+function drawText(ctx, text, x, y, align = 'left') {
+  ctx.font = '12px ui-monospace, monospace'; ctx.textAlign = align; ctx.textBaseline = 'top';
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#fff'; ctx.fillText(text, x, y);
+}
+
+function drawLabel(ctx, src, m, x, y, align = 'left') {
+  drawText(ctx, label(src), x, y, align);
+  if (m) {
+    let t = `PSNR ${m.psnr_gamma.toFixed(2)} dB (gamma)  RMSE ${m.rmse_linear.toFixed(4)}`;
+    if (m.csv_ssim_gamma !== undefined) t += `  SSIM ${m.csv_ssim_gamma.toFixed(3)}`;
+    drawText(ctx, t, x, y + 16, align);
+  }
+}
+
+function sizeCanvas(c) {
+  const w = Math.max(1, c.clientWidth), h = Math.max(1, c.clientHeight);
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  return [w, h];
+}
+
+function paint(ctx, pw, ph, img, clipX0, clipX1) {
+  if (!img) return;
+  const t = transformFor(img, pw, ph), src = dispCanvas(img);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(clipX0, 0, clipX1 - clipX0, ph); ctx.clip();
+  ctx.imageSmoothingEnabled = t.z < 1;
+  ctx.drawImage(src, t.ox, t.oy, img.w * t.z, img.h * t.z);
+  ctx.restore();
+}
+
+function ensurePanels(n) {
+  const host = $('panels');
+  while (host.children.length < n) { const d = document.createElement('div'); d.className = 'panel'; const c = document.createElement('canvas'); d.appendChild(c); host.appendChild(d); }
+  while (host.children.length > n) host.removeChild(host.lastChild);
+  return [...host.children].map(d => d.firstChild);
+}
+
+async function render() {
+  const token = ++renderToken;
+  const scene = S.scene, frame = S.frames[S.fi];
+  $('frameLabel').textContent = frame === undefined ? '–' : `${scene} · frame ${frame} (${S.fi + 1}/${S.frames.length})`;
+  if (frame === undefined) { ensurePanels(1).forEach(c => { const [w, h] = sizeCanvas(c); c.getContext('2d').clearRect(0, 0, w, h); }); drawChart(); return; }
+  const n = S.mode === 'side' ? 3 : 1;
+  const srcs = S.mode === 'side' ? S.slots.slice(0, 3) : S.mode === 'split' ? S.slots.slice(0, 2) : [S.slots[0]];
+  let imgs, ref;
+  try { [ref, ...imgs] = await Promise.all([getImage('ref', scene, frame), ...srcs.map(s => getImage(s, scene, frame))]); }
+  catch (e) { if (token === renderToken) $('info').textContent = 'Error: ' + e.message; return; }
+  if (token !== renderToken) return;
+  const canvases = ensurePanels(n);
+  S.shown = srcs.map((s, i) => ({ src: s, img: imgs[i] }));
+  const metrics = srcs.map((s, i) => metricsFor(s, imgs[i], ref, scene, frame));
+  if (S.mode === 'side') {
+    canvases.forEach((c, i) => {
+      const [w, h] = sizeCanvas(c), ctx = c.getContext('2d');
+      ctx.fillStyle = '#0b0c0e'; ctx.fillRect(0, 0, w, h);
+      paint(ctx, w, h, imgs[i], 0, w);
+      if (!imgs[i]) drawText(ctx, `${label(srcs[i])}: no image for this frame`, 10, 10);
+      else drawLabel(ctx, srcs[i], metrics[i], 8, 8);
+    });
+  } else {
+    const c = canvases[0], [w, h] = sizeCanvas(c), ctx = c.getContext('2d');
+    ctx.fillStyle = '#0b0c0e'; ctx.fillRect(0, 0, w, h);
+    if (S.mode === 'single') {
+      paint(ctx, w, h, imgs[0], 0, w);
+      if (!imgs[0]) drawText(ctx, `${label(srcs[0])}: no image for this frame`, 10, 10); else drawLabel(ctx, srcs[0], metrics[0], 8, 8);
+    } else {
+      const sx = Math.round(w * S.split);
+      paint(ctx, w, h, imgs[0], 0, sx); paint(ctx, w, h, imgs[1], sx, w);
+      ctx.fillStyle = '#fff'; ctx.fillRect(sx - 1, 0, 2, h);
+      ctx.beginPath(); ctx.arc(sx, h / 2, 12, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.fillStyle = '#000'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('◀▶', sx, h / 2);
+      if (imgs[0]) drawLabel(ctx, srcs[0], metrics[0], 8, 8); if (imgs[1]) drawLabel(ctx, srcs[1], metrics[1], w - 8, 8, 'right');
+    }
+  }
+  drawChart();
+}
+
+/* ---- per-frame PSNR chart ------------------------------------------------------------------------ */
+const CHART_COLORS = ['#9ca3af', '#4f9cf9', '#f87171', '#34d399', '#c084fc', '#fb923c'];
+function drawChart() {
+  const c = $('chart'), w = c.clientWidth || 900, h = 54; c.width = w; c.height = h;
+  const ctx = c.getContext('2d'); ctx.clearRect(0, 0, w, h);
+  const nf = S.frames.length;
+  if (nf > 1) { const x = (S.fi + 0.5) / nf * w; ctx.fillStyle = 'rgba(79,156,249,.35)'; ctx.fillRect(x - 1, 0, 2, h); }
+  const D = S.chartData;
+  if (!D || D.scene !== S.scene) { drawText(ctx, nf > 1 ? 'Click "PSNR chart" to chart gamma PSNR across all frames; click here to jump to a frame.' : '', 6, 4); return; }
+  let lo = Infinity, hi = -Infinity;
+  for (const s of D.series) for (const v of s.values) if (v !== null) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  if (!isFinite(lo)) return;
+  if (hi - lo < 1) { lo -= 0.5; hi += 0.5; }
+  const Y = v => h - 4 - (v - lo) / (hi - lo) * (h - 18);
+  D.series.forEach((s, si) => {
+    ctx.strokeStyle = CHART_COLORS[si % CHART_COLORS.length]; ctx.lineWidth = 1.5; ctx.beginPath();
+    let pen = false;
+    s.values.forEach((v, i) => { if (v === null) { pen = false; return; } const x = (i + 0.5) / nf * w; if (!pen) { ctx.moveTo(x, Y(v)); pen = true; } else ctx.lineTo(x, Y(v)); });
+    ctx.stroke();
+    drawText(ctx, s.name, 6 + si * 130, 2);
+  });
+  drawText(ctx, `${hi.toFixed(1)} dB`, w - 6, 2, 'right'); drawText(ctx, `${lo.toFixed(1)} dB`, w - 6, h - 16, 'right');
+}
+
+async function computeChart() {
+  if (S.frames.length < 1) return;
+  const srcs = (S.mode === 'side' ? S.slots.slice(0, 3) : S.mode === 'split' ? S.slots.slice(0, 2) : [S.slots[0]]).filter(s => s !== 'ref' && !['albedo', 'normal', 'depth'].includes(s));
+  const series = srcs.map(s => ({ name: label(s), src: s, values: [] }));
+  const btn = $('psnrAll'); btn.disabled = true;
+  for (let i = 0; i < S.frames.length; i++) {
+    btn.textContent = `${i + 1}/${S.frames.length}…`;
+    const ref = await getImage('ref', S.scene, S.frames[i]).catch(() => null);
+    for (const s of series) {
+      const img = ref ? await getImage(s.src, S.scene, S.frames[i]).catch(() => null) : null;
+      const m = img && ref ? metricsVs(img, ref) : null;
+      s.values.push(m ? m.psnr_gamma : null);
+    }
+  }
+  S.chartData = { scene: S.scene, series }; btn.disabled = false; btn.textContent = 'PSNR chart';
+  drawChart();
+}
+
+/* ====================================================================================================
+   Interaction
+   ==================================================================================================== */
+function setFrame(i) { if (!S.frames.length) return; S.fi = (i + S.frames.length) % S.frames.length; render(); }
+function setMode(m) { S.mode = m; document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === m)); render(); }
+function setZoom(z) {
+  const cur = S.shown.find(s => s.img)?.img; if (!cur) return;
+  const c = $('panels').querySelector('canvas'), cx = S.view ? S.view.cx : cur.w / 2, cy = S.view ? S.view.cy : cur.h / 2;
+  S.view = z === null ? null : { z, cx, cy }; render();
+}
+function togglePlay() {
+  if (S.playing) { clearInterval(S.playing); S.playing = null; $('play').textContent = '▶ Play'; return; }
+  $('play').textContent = '❚❚ Pause';
+  S.playing = setInterval(() => setFrame(S.fi + 1), 1000 / +$('fps').value);
+}
+
+function panelAt(ev) {
+  const cs = [...$('panels').querySelectorAll('canvas')];
+  for (let i = 0; i < cs.length; i++) { const r = cs[i].getBoundingClientRect(); if (ev.clientX >= r.left && ev.clientX < r.right && ev.clientY >= r.top && ev.clientY < r.bottom) return { i, c: cs[i], r }; }
+  return null;
+}
+
+function bindInteraction() {
+  const host = $('panels');
+  let drag = null;
+  host.addEventListener('wheel', ev => {
+    const p = panelAt(ev), ref = S.shown.find(s => s.img)?.img; if (!p || !ref) return;
+    ev.preventDefault();
+    const img = S.shown[S.mode === 'side' ? p.i : 0]?.img || ref, mx = ev.clientX - p.r.left, my = ev.clientY - p.r.top;
+    const t = transformFor(img, p.r.width, p.r.height), ix = (mx - t.ox) / t.z, iy = (my - t.oy) / t.z;
+    const z = Math.min(64, Math.max(0.05, t.z * Math.exp(-ev.deltaY * 0.0015)));
+    S.view = { z, cx: ix - (mx - p.r.width / 2) / z, cy: iy - (my - p.r.height / 2) / z };
+    render();
+  }, { passive: false });
+  host.addEventListener('mousedown', ev => {
+    const p = panelAt(ev); if (!p) return;
+    const nearSplit = S.mode === 'split' && Math.abs(ev.clientX - p.r.left - p.r.width * S.split) < 14;
+    drag = { x: ev.clientX, y: ev.clientY, split: nearSplit, w: p.r.width, left: p.r.left };
+    ev.preventDefault();
+  });
+  window.addEventListener('mouseup', () => { drag = null; });
+  window.addEventListener('mousemove', ev => {
+    if (drag) {
+      if (drag.split) { S.split = Math.min(1, Math.max(0, (ev.clientX - drag.left) / drag.w)); render(); return; }
+      const ref = S.shown.find(s => s.img)?.img; if (!ref) return;
+      const p = panelAt({ clientX: drag.x, clientY: drag.y }) || panelAt(ev);
+      const t = transformFor(ref, p ? p.r.width : 800, p ? p.r.height : 600);
+      S.view = { z: t.z, cx: t.cx - (ev.clientX - drag.x) / t.z, cy: t.cy - (ev.clientY - drag.y) / t.z };
+      drag.x = ev.clientX; drag.y = ev.clientY; render(); return;
+    }
+    inspect(ev);
+  });
+  host.addEventListener('mousemove', ev => { if (S.mode === 'split') { const p = panelAt(ev); if (p) p.c.style.cursor = Math.abs(ev.clientX - p.r.left - p.r.width * S.split) < 14 ? 'ew-resize' : 'grab'; } });
+}
+
+function inspect(ev) {
+  const p = panelAt(ev); if (!p || !S.shown.length) return;
+  const shown = S.mode === 'side' ? [S.shown[p.i]] : S.shown;
+  const base = shown.find(s => s && s.img); if (!base) return;
+  const t = transformFor(base.img, p.r.width, p.r.height);
+  const x = Math.floor((ev.clientX - p.r.left - t.ox) / t.z), y = Math.floor((ev.clientY - p.r.top - t.oy) / t.z);
+  if (x < 0 || y < 0 || x >= base.img.w || y >= base.img.h) { $('info').textContent = ' '; return; }
+  const all = S.shown.filter(s => s.img).map(s => {
+    const i = 3 * (y * s.img.w + x), v = s.img.rgb;
+    return `${label(s.src)} ${s.img.raw ? '(display)' : '(linear)'}: ${v[i].toFixed(4)} ${v[i + 1].toFixed(4)} ${v[i + 2].toFixed(4)}`;
+  });
+  $('info').textContent = `x ${x}  y ${y}    ` + all.join('    ');
+}
+
+/* ---- opening files ------------------------------------------------------------------------------- */
+async function readEntry(entry, path, out) {
+  if (entry.isFile) { await new Promise(res => entry.file(f => { out.push({ path: path + entry.name, file: f }); res(); }, res)); return; }
+  const reader = entry.createReader();
+  for (;;) {
+    const batch = await new Promise((res, rej) => reader.readEntries(res, rej));
+    if (!batch.length) break;
+    for (const e of batch) await readEntry(e, path + entry.name + '/', out);
+  }
+}
+
+function bindOpening() {
+  $('open').onclick = () => $('picker').click();
+  $('picker').onchange = async ev => {
+    const files = [...ev.target.files];
+    $('status').textContent = `Indexing ${files.length} files…`;
+    const n = await ingest(files.map(f => ({ path: f.webkitRelativePath || f.name, file: f })));
+    ev.target.value = '';
+    if (!n && !S.csvRows) $('status').textContent = 'No frame images (ref.exr, beauty_s*.exr, denoised_s*.exr, albedo/normal/depth.exr) found in that folder.';
+  };
+  $('clear').onclick = () => {
+    for (const k of ['files', 'scenes', 'csv', 'cache', 'metrics', 'errors']) S[k].clear();
+    S.methods.clear(); S.seeds.clear(); S.csvRows = 0; S.scene = null; S.frames = []; S.fi = 0; S.chartData = null; S.shown = []; S.slots = ['noisy', null, 'ref'];
+    refreshControls();
+  };
+  const stage = document.body;
+  let depth = 0;
+  stage.addEventListener('dragenter', ev => { ev.preventDefault(); depth++; $('drop').style.display = 'grid'; });
+  stage.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; $('drop').style.display = 'none'; } });
+  stage.addEventListener('dragover', ev => ev.preventDefault());
+  stage.addEventListener('drop', async ev => {
+    ev.preventDefault(); depth = 0; $('drop').style.display = 'none';
+    const out = [];
+    const items = [...ev.dataTransfer.items].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+    $('status').textContent = 'Reading dropped folders…';
+    for (const e of items) await readEntry(e, '', out);
+    if (!items.length) for (const f of ev.dataTransfer.files) out.push({ path: f.name, file: f });
+    await ingest(out);
+  });
+}
+
+function bindControls() {
+  $('scene').onchange = e => { S.scene = e.target.value; S.fi = 0; S.frames = sortedFrames(S.scene); S.view = null; refreshControls(); };
+  ['slotA', 'slotB', 'slotC'].forEach((id, i) => { $(id).onchange = e => { S.slots[i] = e.target.value; S.chartData = null; render(); }; });
+  $('seed').onchange = e => { S.seed = +e.target.value; S.chartData = null; render(); };
+  $('tonemap').onchange = e => { S.tonemap = e.target.value; render(); };
+  $('exposure').oninput = e => { S.exposure = +e.target.value; $('expLabel').textContent = (S.exposure >= 0 ? '+' : '') + S.exposure.toFixed(1); render(); };
+  document.querySelectorAll('#modes button').forEach(b => { b.onclick = () => setMode(b.dataset.mode); });
+  $('fit').onclick = () => setZoom(null); $('z100').onclick = () => setZoom(1); $('z200').onclick = () => setZoom(2); $('z400').onclick = () => setZoom(4);
+  $('prev').onclick = () => setFrame(S.fi - 1); $('next').onclick = () => setFrame(S.fi + 1); $('play').onclick = togglePlay;
+  $('fps').onchange = () => { if (S.playing) { togglePlay(); togglePlay(); } };
+  $('psnrAll').onclick = computeChart;
+  $('chart').onclick = ev => { const r = $('chart').getBoundingClientRect(); if (S.frames.length) setFrame(Math.min(S.frames.length - 1, Math.floor((ev.clientX - r.left) / r.width * S.frames.length))); };
+  window.addEventListener('keydown', ev => {
+    if (ev.target.tagName === 'SELECT' && (ev.key.startsWith('Arrow'))) return;
+    const k = ev.key;
+    if (k === 'ArrowLeft') setFrame(S.fi - 1); else if (k === 'ArrowRight') setFrame(S.fi + 1);
+    else if (k === ' ') { ev.preventDefault(); togglePlay(); }
+    else if (k === '1') setMode('side'); else if (k === '2') setMode('split'); else if (k === '3') setMode('single');
+    else if (k === 'f' || k === 'F') setZoom(null);
+    else if (k === '[' || k === ']') { const e = $('exposure'); e.value = +e.value + (k === ']' ? 0.5 : -0.5); e.oninput({ target: e }); }
+    else return;
+  });
+  window.addEventListener('resize', () => render());
+}
+
+bindOpening(); bindControls(); bindInteraction(); refreshControls();
+
+// Test and scripting hook: everything the page does goes through these.
+window.lumenViewer = { S, decodeEXR, toImageData, metricsVs, ingest, render, setMode, setFrame, getImage, parseCSV, TONEMAPS };
+</script>
+</body>
+</html>
