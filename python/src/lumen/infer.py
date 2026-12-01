@@ -15,6 +15,7 @@ import torch
 import torch.nn.functional as F
 
 from .exr import read_exr, write_exr
+from .features import decode_colour, depth_normalize, encode_colour, input_transform
 from .manifest import load_manifest, split_frames
 from .model import UNetDenoiser
 from .train import git_commit, select_device
@@ -68,20 +69,23 @@ def _run_denoise(
 ) -> torch.Tensor:
     clamp_value = float(config.get("firefly_clamp", 10.0))
     noisy = torch.clamp(noisy, max=clamp_value)
+    transform = input_transform(config)
     if config.get("demodulate", True):
         colour = noisy / (albedo + 1e-3)
     else:
         colour = noisy
-    parts = [colour]
+    parts = [encode_colour(colour, transform)]
     if config.get("use_normal", True):
         parts.append(normal)
     if config.get("use_depth", True):
+        if depth_normalize(config):
+            depth = depth / torch.clamp_min(depth.amax(dim=(1, 2, 3), keepdim=True), 1e-6)
         parts.append(depth)
     inputs = torch.cat(parts, dim=1)
     padded, (height, width) = _pad_to_stride(inputs, model.stride)
     if padded.is_cuda:
         padded = padded.contiguous(memory_format=torch.channels_last)
-    prediction = model(padded)[:, :, :height, :width]
+    prediction = decode_colour(model(padded)[:, :, :height, :width].float(), transform).to(noisy.dtype)
     if config.get("demodulate", True):
         prediction = prediction * albedo
     return torch.clamp_min(prediction, 0.0)

@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <exception>
 #include <functional>
 #include <string>
 #include <vector>
@@ -49,7 +50,13 @@ inline int run_all(int argc, char** argv) {
     const int before = failures();
     std::printf("[ RUN  ] %s\n", t.name.c_str());
     std::fflush(stdout);
-    t.fn();
+    try {
+      t.fn();
+    } catch (const std::exception& e) {  // an escaping exception fails the test instead of aborting the run
+      report_failure(__FILE__, __LINE__, std::string("uncaught exception: ") + e.what());
+    } catch (...) {
+      report_failure(__FILE__, __LINE__, "uncaught non-standard exception");
+    }
     ++run;
     if (failures() != before) {
       ++failed_tests;

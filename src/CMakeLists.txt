@@ -19,6 +19,8 @@ add_library(lumen STATIC
   lumen/render/cpu_render.cpp
   lumen/io/png.cpp
   lumen/io/exr.cpp
+  lumen/denoise/weights.cpp
+  lumen/denoise/denoise_cpu.cpp
 )
 target_link_libraries(lumen PUBLIC lumen_core)
 
@@ -59,8 +61,11 @@ elseif(LUMEN_HAS_CUDA)
     lumen/gpu/gpu_render.cu
     lumen/gpu/gpu_kernels_tuned.cu
     lumen/gpu/gpu_kernels_simple.cu
+    lumen/gpu/denoise_gpu.cu
   )
   target_link_libraries(lumen_gpu PUBLIC lumen CUDA::cudart_static)
+  # The tensor-core denoiser needs real hardware (WMMA, shared memory): not in the emulation build.
+  target_compile_definitions(lumen_gpu PUBLIC LUMEN_HAS_GPU_DENOISER=1)
   target_compile_options(lumen_gpu PRIVATE
     $<$<COMPILE_LANGUAGE:CUDA>:--expt-relaxed-constexpr -lineinfo>
     $<$<AND:$<COMPILE_LANGUAGE:CUDA>,$<NOT:$<BOOL:${LUMEN_CUDA_FMAD}>>>:--fmad=false>

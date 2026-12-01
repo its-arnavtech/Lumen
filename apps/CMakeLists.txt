@@ -24,3 +24,9 @@ endif()
 
 add_executable(lumen_scene lumen_scene.cpp)
 target_link_libraries(lumen_scene PRIVATE lumen)
+
+add_executable(lumen_denoise lumen_denoise.cpp)
+target_link_libraries(lumen_denoise PRIVATE lumen)
+if(LUMEN_HAS_CUDA)
+  target_link_libraries(lumen_denoise PRIVATE lumen_gpu)
+endif()

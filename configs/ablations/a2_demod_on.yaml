@@ -5,15 +5,15 @@ channels_last: true
 colour_scaling: true
 colour_weight: 0.9
 crop_size: 128
-data_root: data/memmaps/dataset_v1
+data_root: data/memmaps/v1_lean
 demodulate: true
 depth: 4
 device: cuda
-epochs: 60
-firefly_clamp: 10.0
+epochs: 40
+firefly_clamp: 64.0
 gradient_weight: 0.1
 learning_rate: 0.001
-num_workers: 8
+num_workers: 4
 output_dir: outputs/ablations/a2_demod_on
 overfit_iterations: 200
 seed: 0
@@ -23,3 +23,6 @@ use_normal: true
 val_split: val
 validation_batches: 16
 weight_decay: 0.0001
+input_transform: log1p
+depth_normalize: true
+checkpoint_every: 0

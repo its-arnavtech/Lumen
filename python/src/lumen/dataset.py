@@ -10,6 +10,8 @@ import numpy as np
 import torch
 from torch.utils.data import Dataset
 
+from .features import depth_scale_np, encode_colour_np
+
 
 class MemmapCropDataset(Dataset):
     """Random 128x128-style crops from converted Lumen data.
@@ -34,6 +36,8 @@ class MemmapCropDataset(Dataset):
         firefly_clamp: float = 10.0,
         colour_scaling: bool = True,
         pairs_per_frame: int | None = None,
+        input_transform: str = "none",
+        depth_normalize: bool = False,
     ) -> None:
         self.root = Path(root)
         self.split = split
@@ -44,6 +48,8 @@ class MemmapCropDataset(Dataset):
         self.demodulate = demodulate
         self.firefly_clamp = float(firefly_clamp)
         self.colour_scaling = colour_scaling
+        self.input_transform = (input_transform or "none").lower()
+        self.depth_normalize = bool(depth_normalize)
         self.base_seed = seed
         self.rng = np.random.default_rng(seed)
 
@@ -61,6 +67,13 @@ class MemmapCropDataset(Dataset):
         self.depth = np.load(self.root / files["depth"], mmap_mode="r")
         self.ref = np.load(self.root / files["ref"], mmap_mode="r")
         self.seeds = self.index["seeds"]
+        # Per-frame depth scale from the full frame, so crops are normalised the way whole frames
+        # are at inference time.
+        self.depth_scales = (
+            np.array([depth_scale_np(np.asarray(self.depth[i])) for i in range(self.depth.shape[0])], np.float32)
+            if self.depth_normalize
+            else None
+        )
         self.pairs_per_frame = pairs_per_frame or len(self.seeds)
 
     def __len__(self) -> int:
@@ -122,6 +135,8 @@ class MemmapCropDataset(Dataset):
         albedo = self._slice(self.albedo, frame_position, y, x)
         normal = self._slice(self.normal, frame_position, y, x)
         depth = self._slice(self.depth, frame_position, y, x)
+        if self.depth_scales is not None:
+            depth = depth / self.depth_scales[frame_position]
         ref = self._slice(self.ref, frame_position, y, x)
 
         noisy = np.minimum(noisy, self.firefly_clamp)
@@ -132,6 +147,12 @@ class MemmapCropDataset(Dataset):
         else:
             colour = noisy
             target = ref
+        if self.training and self.colour_scaling:
+            # Scale linear radiance before any encoding: the target stays linear.
+            scale = rng.uniform(0.8, 1.2, size=(1, 1, 3)).astype(np.float32)
+            colour = colour * scale
+            target = target * scale
+        colour = encode_colour_np(colour, self.input_transform)
 
         parts = [colour]
         if self.use_normal:
@@ -158,11 +179,6 @@ class MemmapCropDataset(Dataset):
         input_tensor = torch.from_numpy(np.ascontiguousarray(input_image.transpose(2, 0, 1)))
         target_tensor = torch.from_numpy(np.ascontiguousarray(target.transpose(2, 0, 1)))
         albedo_tensor = torch.from_numpy(np.ascontiguousarray(albedo.transpose(2, 0, 1)))
-
-        if self.training and self.colour_scaling:
-            scale = torch.from_numpy(rng.uniform(0.8, 1.2, size=(3, 1, 1)).astype(np.float32))
-            input_tensor[:3] *= scale
-            target_tensor *= scale
 
         return {
             "input": input_tensor.float(),

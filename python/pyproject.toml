@@ -39,6 +39,7 @@ lumen-ablations = "lumen.ablations:main"
 lumen-e2e-heldout = "lumen.e2e:main"
 lumen-contact-sheet = "lumen.contact_sheet:main"
 lumen-plot-training = "lumen.plot_training:main"
+lumen-export-weights = "lumen.export:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

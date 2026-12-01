@@ -1,14 +1,23 @@
-// lumen_render: render one image of a scene with a chosen back end.
+// lumen_render: render one image of a scene with a chosen back end, optionally denoised.
 //
 //   lumen_render --scene s1_cornell --backend host --res 256 --spp 64 --png out.png
+//   lumen_render --scene demo --backend gpu --res 512 --spp 1 --denoise models/lumen_unet.lwt --png demo.png
 //
 // Prints a summary line (or a JSON object with --json) with render time and
 // ray throughput. Timing excludes file I/O.
+//
+// With --denoise the learned denoiser (python/src/lumen, exported with lumen-export-weights) runs
+// in-process on the rendered frame: CUDA kernels on the GPU back end, the CPU reference otherwise.
+// Its guides come from a separate anti-aliased AOV pass (--aov-spp, default 16), as in the
+// training data (tools/make_dataset.py), and --png/--exr then hold the denoised image.
 #include <cstdio>
 #include <exception>
+#include <memory>
 #include <string>
 
 #include "cli.h"
+#include "lumen/denoise/denoise_cpu.h"
+#include "lumen/denoise/weights.h"
 #include "lumen/io/exr.h"
 #include "lumen/io/png.h"
 #include "lumen/render/cpu_render.h"
@@ -17,6 +26,9 @@
 #include "lumen/version.h"
 #if defined(LUMEN_HAS_CUDA)
 #include "lumen/gpu/gpu_render.h"
+#endif
+#if defined(LUMEN_HAS_GPU_DENOISER)
+#include "lumen/gpu/denoise_gpu.h"
 #endif
 
 using namespace lumen;
@@ -46,13 +58,22 @@ void usage() {
       "  --frame I --frames N  use frame I of the scene's N-frame orbit camera\n"
       "  --aperture R          thin-lens aperture radius (default 0 = pinhole)\n"
       "  --focus D             focus distance (default: distance to the look-at point)\n"
-      "  --exr PATH            beauty as half-float EXR\n"
+      "  --denoise PATH.lwt    denoise the render with a learned model (lumen-export-weights)\n"
+      "  --aov-spp N           samples of the denoiser's albedo/normal/depth pass (default 16)\n"
+      "  --denoise-device gpu|cpu  where the denoiser runs (default: gpu on the GPU back end)\n"
+      "  --exr PATH            beauty (denoised with --denoise) as half-float EXR\n"
       "  --out-dir DIR         DIR/beauty.exr, albedo.exr, normal.exr, depth.exr\n"
-      "  --png PATH            tonemapped beauty preview\n"
+      "  --png PATH            tonemapped beauty preview (denoised with --denoise)\n"
+      "  --png-noisy PATH      tonemapped preview of the render before denoising\n"
       "  --png-aov PREFIX      albedo/normal/depth previews (PREFIX_albedo.png, ...)\n"
       "  --exposure STOPS      preview exposure (default 0)\n"
       "  --json                print stats as JSON\n"
       "  --list-scenes, --version\n");
+}
+
+void write_png(const std::string& path, const std::vector<float>& rgb, int w, int h, float exposure) {
+  const auto px = tonemap_srgb8(rgb.data(), static_cast<size_t>(w) * h, exposure);
+  if (!write_png_rgb8(path, w, h, px.data())) throw std::runtime_error("cannot write " + path);
 }
 
 }  // namespace
@@ -71,6 +92,11 @@ int main(int argc, char** argv) {
       } else {
         std::printf("gpu: no CUDA device available\n");
       }
+#endif
+#if defined(LUMEN_HAS_GPU_DENOISER)
+      std::printf("denoiser: CUDA tensor-core kernels and CPU reference\n");
+#else
+      std::printf("denoiser: CPU reference only\n");
 #endif
       return 0;
     }
@@ -94,6 +120,10 @@ int main(int argc, char** argv) {
     // Thin lens (FR-18): aperture radius and focus distance in scene units.
     if (args.has("aperture")) scene.camera.lens_radius = static_cast<float>(args.real("aperture", 0.0));
     if (args.has("focus")) scene.camera.focus_distance = static_cast<float>(args.real("focus", 1.0));
+
+    // Load the model before rendering so a bad path fails fast.
+    std::unique_ptr<denoise::Network> net;
+    if (args.has("denoise")) net.reset(new denoise::Network(denoise::load_weights(args.str("denoise"))));
 
     const bool use_bvh = !args.has("no-bvh");
     if (use_bvh) scene.build_bvh();
@@ -125,10 +155,13 @@ int main(int argc, char** argv) {
     int cpu_threads = 1;
     std::string device = backend == "gpu" ? "" : "cpu";  // GPU: filled in below from the CUDA runtime
     bool emulated = false;  // true only for the CPU emulation of CUDA (-DLUMEN_CUDA_EMU=ON)
+    CpuOptions co;
+#if defined(LUMEN_HAS_CUDA)
+    std::unique_ptr<gpu::GpuRenderer> gpu_renderer;
+#endif
     if (backend == "host") {
       st = render_host(scene.view(use_bvh), s, fb);
     } else if (backend == "cpu") {
-      CpuOptions co;
       co.threads = static_cast<int>(args.integer("threads", 0));
       cpu_threads = co.threads > 0 ? co.threads : cpu_default_threads();
       if (args.has("progress"))
@@ -150,40 +183,88 @@ int main(int argc, char** argv) {
         go.block_x = bx;
         go.block_y = by;
       }
-      gpu::GpuRenderer renderer(scene, go);
-      st = renderer.render(s, fb);
+      gpu_renderer.reset(new gpu::GpuRenderer(scene, go));
+      st = gpu_renderer->render(s, fb);
 #endif
     } else {
       std::fprintf(stderr, "unknown or unavailable back end: %s\n", backend.c_str());
       return 1;
     }
 
+    // Learned denoiser.
+    std::vector<float> noisy;
+    double aov_ms = 0.0, denoise_ms = 0.0;
+    std::string denoise_device;
+    if (net) {
+      const uint32_t aov_spp = static_cast<uint32_t>(args.integer("aov-spp", 16));
+      if (aov_spp > 0) {
+        RenderSettings sa = s;
+        sa.spp = aov_spp;
+        sa.seed = s.seed + 1022u;  // the AOV stream of tools/make_dataset.py's seed rule
+        Framebuffer aov;
+        RenderStats as;
+        if (backend == "host") as = render_aov_host(scene.view(use_bvh), sa, aov);
+        else if (backend == "cpu") as = render_aov_cpu(scene.view(use_bvh), sa, aov, co);
+#if defined(LUMEN_HAS_CUDA)
+        else as = gpu_renderer->render_aov(sa, aov);
+#endif
+        aov_ms = as.milliseconds;
+        fb.albedo = std::move(aov.albedo);
+        fb.normal = std::move(aov.normal);
+        fb.depth = std::move(aov.depth);
+      }
+      std::string want = args.str("denoise-device", backend == "gpu" ? "gpu" : "cpu");
+      std::vector<float> out;
+      denoise::DenoiseStats ds;
+#if defined(LUMEN_HAS_GPU_DENOISER)
+      if (want == "gpu" && gpu::available()) {
+        gpu::Denoiser dn(*net);
+        ds = dn.denoise(fb, out);
+        denoise_device = gpu::device_info().name;
+      } else
+#endif
+      {
+        if (want == "gpu") std::fprintf(stderr, "note: no CUDA denoiser in this build/machine, using the CPU reference\n");
+        ds = denoise::denoise_cpu(*net, fb, out, static_cast<int>(args.integer("threads", 0)));
+        denoise_device = "cpu";
+      }
+      denoise_ms = ds.milliseconds;
+      noisy = std::move(fb.beauty);
+      fb.beauty = std::move(out);
+    }
+
     if (args.has("json")) {
       std::printf("{\"scene\": \"%s\", \"backend\": \"%s\", \"threads\": %d, \"width\": %d, \"height\": %d, \"spp\": %u, "
                   "\"seed\": %u, \"ms\": %.3f, \"rays\": %llu, \"mrays_per_s\": %.3f, \"device\": \"%s\", "
-                  "\"emulated\": %s}\n",
+                  "\"emulated\": %s",
                   scene.name.c_str(), backend.c_str(), cpu_threads, w, h, s.spp, s.seed, st.milliseconds,
                   static_cast<unsigned long long>(st.rays), st.mrays_per_second(), device.c_str(),
                   emulated ? "true" : "false");
+      if (net)
+        std::printf(", \"denoiser\": \"%s\", \"denoise_device\": \"%s\", \"aov_ms\": %.3f, \"denoise_ms\": %.3f",
+                    args.str("denoise").c_str(), denoise_device.c_str(), aov_ms, denoise_ms);
+      std::printf("}\n");
     } else {
       const std::string label = backend == "cpu" ? "cpu x" + std::to_string(cpu_threads) : backend;
       std::printf("%s [%s] %dx%d, %u spp: %.1f ms, %.1f Mrays, %.1f Mrays/s\n", scene.name.c_str(), label.c_str(), w, h,
                   s.spp, st.milliseconds, st.rays / 1e6, st.mrays_per_second());
+      if (net)
+        std::printf("denoised [%s]: %.2f ms (+ %.2f ms AOV pass); end to end %.2f ms\n", denoise_device.c_str(),
+                    denoise_ms, aov_ms, st.milliseconds + aov_ms + denoise_ms);
     }
 
-    const std::map<std::string, std::string> attrs = {{"lumenScene", scene.name},
-                                                      {"lumenBackend", backend},
-                                                      {"lumenSpp", std::to_string(s.spp)},
-                                                      {"lumenSeed", std::to_string(s.seed)},
-                                                      {"lumenVersion", version_string()}};
+    std::map<std::string, std::string> attrs = {{"lumenScene", scene.name},
+                                                {"lumenBackend", backend},
+                                                {"lumenSpp", std::to_string(s.spp)},
+                                                {"lumenSeed", std::to_string(s.seed)},
+                                                {"lumenVersion", version_string()}};
+    if (net) attrs["lumenDenoiser"] = args.str("denoise");
     if (args.has("exr")) write_exr_rgb(args.str("exr"), w, h, fb.beauty.data(), attrs);
     if (args.has("out-dir")) write_render_outputs(args.str("out-dir"), fb, attrs);
 
     const float exposure = static_cast<float>(args.real("exposure", 0.0));
-    if (args.has("png")) {
-      const auto px = tonemap_srgb8(fb.beauty.data(), fb.pixel_count(), exposure);
-      if (!write_png_rgb8(args.str("png"), w, h, px.data())) throw std::runtime_error("cannot write " + args.str("png"));
-    }
+    if (args.has("png")) write_png(args.str("png"), fb.beauty, w, h, exposure);
+    if (args.has("png-noisy")) write_png(args.str("png-noisy"), net ? noisy : fb.beauty, w, h, exposure);
     if (args.has("png-aov")) {
       const std::string p = args.str("png-aov");
       const auto a = tonemap_srgb8(fb.albedo.data(), fb.pixel_count(), 0.f);

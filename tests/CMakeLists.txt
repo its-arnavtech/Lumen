@@ -11,14 +11,16 @@ add_executable(lumen_tests
   test_scene_json.cpp
   test_obj.cpp
   test_scene_library.cpp
+  test_denoise.cpp
 )
 target_link_libraries(lumen_tests PRIVATE lumen)
 target_include_directories(lumen_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(lumen_tests PRIVATE LUMEN_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/golden"
-  LUMEN_SCENES_DIR="${PROJECT_SOURCE_DIR}/scenes")
+  LUMEN_SCENES_DIR="${PROJECT_SOURCE_DIR}/scenes"
+  LUMEN_DENOISER_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/denoiser")
 
 # One ctest entry per test group (the runner filters by "group." prefix).
-foreach(group smoke core bsdf integrator bvh io golden ggx dof cpu scene_json obj scene_library)
+foreach(group smoke core bsdf integrator bvh io golden ggx dof cpu scene_json obj scene_library denoise)
   add_test(NAME ${group} COMMAND lumen_tests ${group}.)
 endforeach()
 
@@ -36,13 +38,19 @@ elseif(LUMEN_HAS_CUDA)
     test_core_cuda.cu
     test_gpu.cpp
     test_golden_gpu.cpp
+    test_denoise_gpu.cpp
   )
 endif()
 if(LUMEN_HAS_CUDA)
   target_link_libraries(lumen_gpu_tests PRIVATE lumen_gpu)
   target_include_directories(lumen_gpu_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-  target_compile_definitions(lumen_gpu_tests PRIVATE LUMEN_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/golden")
-  foreach(group core_cuda gpu golden_gpu)
+  target_compile_definitions(lumen_gpu_tests PRIVATE LUMEN_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/golden"
+    LUMEN_DENOISER_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/denoiser")
+  set(LUMEN_GPU_TEST_GROUPS core_cuda gpu golden_gpu)
+  if(NOT LUMEN_HAS_CUDA_EMU)
+    list(APPEND LUMEN_GPU_TEST_GROUPS denoise_gpu)
+  endif()
+  foreach(group ${LUMEN_GPU_TEST_GROUPS})
     add_test(NAME ${group} COMMAND lumen_gpu_tests ${group}.)
   endforeach()
 endif()

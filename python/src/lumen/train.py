@@ -23,6 +23,8 @@ from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader
 
 from .dataset import MemmapCropDataset
+from .features import decode_colour
+from .features import input_transform as config_transform
 from .losses import CompressedGradientLoss, power_compress
 from .metrics import psnr, ssim
 from .model import UNetDenoiser, parameter_count
@@ -45,6 +47,9 @@ class TrainConfig:
     demodulate: bool = True
     firefly_clamp: float = 10.0
     colour_scaling: bool = True
+    # Network encodings (lumen.features): "none" or "log1p" colour, depth / frame max.
+    input_transform: str = "none"
+    depth_normalize: bool = False
     learning_rate: float = 1e-3
     weight_decay: float = 1e-4
     colour_weight: float = 0.9
@@ -56,6 +61,8 @@ class TrainConfig:
     max_train_batches: int | None = None
     validation_batches: int = 8
     overfit_iterations: int = 100
+    # Keep epoch_<n>.pt every N epochs (best.pt and last.pt are always written). 0 keeps none.
+    checkpoint_every: int = 10
 
 
 def load_config(path: str | Path, overrides: dict[str, Any] | None = None) -> TrainConfig:
@@ -117,6 +124,8 @@ def make_loader(config: TrainConfig, split: str, training: bool) -> DataLoader:
         demodulate=config.demodulate,
         firefly_clamp=config.firefly_clamp,
         colour_scaling=config.colour_scaling,
+        input_transform=config.input_transform,
+        depth_normalize=config.depth_normalize,
     )
     return DataLoader(
         dataset,
@@ -237,6 +246,7 @@ def validate_model(
     device: torch.device,
     amp_enabled: bool,
     max_batches: int,
+    transform: str = "none",
 ) -> dict[str, float]:
     model.eval()
     psnrs: list[float] = []
@@ -251,7 +261,8 @@ def validate_model(
                 raise ValueError("input/target spatial shape mismatch")
             with autocast_context(device, amp_enabled):
                 prediction = model(inputs)
-            pred_c = power_compress(prediction.float())
+            prediction = decode_colour(prediction.float(), transform)
+            pred_c = power_compress(prediction)
             target_c = power_compress(targets.float())
             psnrs.append(float(psnr(pred_c, target_c, data_range=1.0).cpu()))
             ssims.append(float(ssim(pred_c, target_c, data_range=1.0).cpu()))
@@ -274,12 +285,13 @@ def overfit_one_batch(
     targets = batch["target"].to(device)
     amp_enabled = bool(config.amp and device.type == "cuda")
     model.train()
-    initial = float(criterion(model(inputs), targets).detach().cpu())
+    transform = config_transform(config)
+    initial = float(criterion(decode_colour(model(inputs), transform), targets).detach().cpu())
     loss_value = initial
     for _ in range(config.overfit_iterations):
         optimizer.zero_grad(set_to_none=True)
         with autocast_context(device, amp_enabled):
-            prediction = model(inputs)
+            prediction = decode_colour(model(inputs).float(), transform)
             loss = criterion(prediction, targets)
         loss.backward()
         optimizer.step()
@@ -312,6 +324,7 @@ def train(
     amp_enabled = bool(config.amp and device.type == "cuda")
     scaler = torch.amp.GradScaler("cuda", enabled=amp_enabled)
     criterion = CompressedGradientLoss(config.colour_weight, config.gradient_weight)
+    transform = config_transform(config)
 
     start_epoch = 0
     best_val_psnr = float("-inf")
@@ -345,6 +358,7 @@ def train(
                 "learning_rate",
                 "epoch_seconds",
                 "peak_vram_gb",
+                "skipped_steps",
             ],
         )
         if write_header:
@@ -355,7 +369,9 @@ def train(
         with GpuUtilizationMonitor(device) as gpu_monitor:
             for epoch in range(start_epoch, config.epochs):
                 started = time.perf_counter()
-                losses: list[float] = []
+                loss_sum = torch.zeros((), device=device)
+                loss_count = 0
+                skipped_steps = 0
                 model.train()
                 for batch_index, batch in enumerate(train_loader):
                     if (
@@ -369,18 +385,27 @@ def train(
                         inputs = inputs.contiguous(memory_format=torch.channels_last)
                     optimizer.zero_grad(set_to_none=True)
                     with autocast_context(device, amp_enabled):
-                        prediction = model(inputs)
+                        prediction = decode_colour(model(inputs).float(), transform)
                         loss = criterion(prediction, targets)
                     scaler.scale(loss).backward()
+                    scale_before = scaler.get_scale() if amp_enabled else 1.0
                     scaler.step(optimizer)
                     scaler.update()
-                    losses.append(float(loss.detach().cpu()))
+                    if amp_enabled and scaler.get_scale() < scale_before:
+                        skipped_steps += 1  # non-finite gradients: AMP skipped this step
+                    loss_sum += loss.detach().float()  # no per-step host sync
+                    loss_count += 1
 
                 metrics = validate_model(
-                    model, val_loader, device, amp_enabled, max_batches=config.validation_batches
+                    model,
+                    val_loader,
+                    device,
+                    amp_enabled,
+                    max_batches=config.validation_batches,
+                    transform=transform,
                 )
                 scheduler.step()
-                train_loss = float(np.mean(losses)) if losses else float("nan")
+                train_loss = float(loss_sum.cpu()) / loss_count if loss_count else float("nan")
                 elapsed = time.perf_counter() - started
                 row = {
                     "epoch": epoch,
@@ -390,6 +415,7 @@ def train(
                     "learning_rate": optimizer.param_groups[0]["lr"],
                     "epoch_seconds": elapsed,
                     "peak_vram_gb": peak_vram_gb(device),
+                    "skipped_steps": skipped_steps,
                 }
                 writer.writerow(row)
                 stream.flush()
@@ -406,16 +432,18 @@ def train(
                         best_val_psnr,
                         config,
                     )
-                save_checkpoint(
-                    output / "checkpoints" / f"epoch_{epoch:04d}.pt",
-                    model,
-                    optimizer,
-                    scheduler,
-                    scaler,
-                    epoch,
-                    best_val_psnr,
-                    config,
-                )
+                every = int(config.checkpoint_every or 0)
+                if every > 0 and ((epoch + 1) % every == 0 or epoch + 1 == config.epochs):
+                    save_checkpoint(
+                        output / "checkpoints" / f"epoch_{epoch:04d}.pt",
+                        model,
+                        optimizer,
+                        scheduler,
+                        scaler,
+                        epoch,
+                        best_val_psnr,
+                        config,
+                    )
                 save_checkpoint(
                     output / "checkpoints" / "last.pt",
                     model,
