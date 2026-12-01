@@ -42,3 +42,13 @@ Earlier: no gate had passed. G1/G2 entries must include commit hash, data commit
 - Mean linear PSNR: noisy 11.094 dB, Lumen U-Net 10.729 dB, improvement -0.365 dB
 - Raw results: `results/g2_smoke`
 - Decision: no Could item is enabled by this pipeline run; any Could item threatening G2 remains dropped.
+
+### Gate G2 pipeline run — 2026-12-01T21:05:48+00:00
+
+- Commit: `d42b214fef7f316a809d506b7cc6998c5c74678a`
+- Dataset: `data\g2_heldout`; checkpoint: `models\v1_lean.lwt`; split: `test`
+- Status: **pass** (renderer-backed dataset)
+- Frames denoised: 10; pipeline complete: True
+- Mean linear PSNR: noisy 13.107 dB, Lumen U-Net 24.521 dB, improvement 11.414 dB
+- Raw results: `results\g2`
+- Decision: no Could item is enabled by this pipeline run; any Could item threatening G2 remains dropped.

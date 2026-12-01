@@ -110,8 +110,10 @@ def validate_dataset(root: str | Path) -> ValidationResult:
     owner: dict[tuple[str, str], str] = {}
     for split in split_names(manifest):
         frames = split_frames(manifest, split)
-        if not frames and split in (manifest.get("splits") or {}):
-            result.add(f"manifest: split {split!r} selects no frames")
+        # An empty split is fine (a held-out-only dataset has no train/val); frame ranges that
+        # select nothing are a mistake.
+        if not frames and (manifest.get("splits") or {}).get(split):
+            result.add(f"manifest: split {split!r} lists frame ranges that select no frames")
         for key in frames:
             if key in owner and owner[key] != split:
                 result.add(

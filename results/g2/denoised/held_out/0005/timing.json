@@ -1,0 +1,26 @@
+{
+  "frame_dir": "data\\g2_heldout\\held_out\\0005",
+  "output": "results\\g2\\denoised\\held_out\\0005\\denoised_s0.exr",
+  "checkpoint": "models\\v1_lean.lwt",
+  "seed": 0,
+  "shape": [
+    512,
+    512
+  ],
+  "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "device_type": "cuda",
+  "precision": "fp16",
+  "synchronized": true,
+  "timed": "network + demodulation + padding on device tensors; excludes EXR I/O and host copies",
+  "warmup": 3,
+  "repeats": 20,
+  "median_ms": 7.429950001096586,
+  "min_ms": 6.964400001379545,
+  "max_ms": 17.055999998774496,
+  "peak_vram_gb": 0.1556720733642578,
+  "target_ms": 20.0,
+  "target_vram_gb": 2.0,
+  "meets_runtime_target": true,
+  "meets_vram_target": true,
+  "commit_hash": "d42b214fef7f316a809d506b7cc6998c5c74678a"
+}

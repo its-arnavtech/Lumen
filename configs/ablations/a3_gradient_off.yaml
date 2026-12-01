@@ -13,7 +13,7 @@ epochs: 40
 firefly_clamp: 64.0
 gradient_weight: 0.0
 learning_rate: 0.001
-num_workers: 4
+num_workers: 8
 output_dir: outputs/ablations/a3_gradient_off
 overfit_iterations: 200
 seed: 0
