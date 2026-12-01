@@ -198,10 +198,11 @@ def write_summary(path: Path, results: dict, env: dict, stamp: str, quick: bool)
             lines.append(f"| {r['scene']} | {r['width']}x{r['height']}, {r['spp']} spp | {r['mae_pct']:.4f}% | "
                          f"< {thr:.0f}% | {'PASS' if ok else 'FAIL'} | "
                          f"{r['debug_paths_diverged']} / {r['debug_paths']} |")
-        lines += ["", "CPU side: serial host renderer (bit-identical to the multithreaded CPU back end by design, #10).", ""]
+        lines += ["", "CPU side: serial host renderer (bit-identical to the multithreaded CPU back end, tested in `cpu.*`, #10).", ""]
     if "e3" in results:
         rows = {r["backend"]: r for r in results["e3"]}
         gpu, cpu1 = rows.get("gpu"), rows.get("cpu_1_thread")
+        cpu_all = rows.get("cpu_all_threads")
         lines += ["## E3: throughput and speedup (H3)", "",
                   "| Back end | Median ms (min-max) | Mrays/s |", "| --- | --- | --- |"]
         for name in ("gpu", "cpu_all_threads", "cpu_1_thread"):
@@ -209,12 +210,15 @@ def write_summary(path: Path, results: dict, env: dict, stamp: str, quick: bool)
             if "ms_median" in r:
                 lines.append(f"| {name} | {r['ms_median']:.1f} ({r['ms_min']:.1f}-{r['ms_max']:.1f}) | {r['mrays_per_s']:.1f} |")
             else:
-                lines.append(f"| {name} | pending #10 | pending #10 |")
+                lines.append(f"| {name} | not measured | not measured |")
+        if gpu and cpu_all:
+            sp = cpu_all["ms_median"] / gpu["ms_median"]
+            lines += ["", f"GPU speedup over the multithreaded CPU back end (all threads, not hand-vectorized, PDD D2): "
+                      f"**{sp:.1f}x** (H3 target >= 10x: {'PASS' if sp >= 10 else 'FAIL'})."]
         if gpu and cpu1:
-            sp = cpu1["ms_median"] / gpu["ms_median"]
-            lines += ["", f"GPU speedup over **one** CPU thread: {sp:.1f}x. H3 is defined against all threads; "
-                      f"that ratio needs the multithreaded CPU back end (#10). GPU throughput "
-                      f"{gpu['mrays_per_s']:.0f} Mrays/s vs the 50 Mrays/s lever threshold: "
+            lines += [f"GPU speedup over one CPU thread: {cpu1['ms_median'] / gpu['ms_median']:.1f}x."]
+        if gpu:
+            lines += [f"GPU throughput {gpu['mrays_per_s']:.0f} Mrays/s vs the 50 Mrays/s lever threshold: "
                       f"{'above' if gpu['mrays_per_s'] >= 50 else 'BELOW'}.", ""]
     if "e4" in results:
         lines += ["## E4: BVH scaling (H4)", "",

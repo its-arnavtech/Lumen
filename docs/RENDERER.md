@@ -21,7 +21,8 @@ Every random number is `hash(pixel, sample, seed, dimension)` (PCG hash).
 Consequences:
 
 - CPU and GPU draw identical streams regardless of thread scheduling, so a
-  multithreaded CPU render is bit-identical to the serial host renderer.
+  multithreaded CPU render (`--backend cpu`, [CPU_BACKEND.md](CPU_BACKEND.md)) is
+  bit-identical to the serial host renderer.
 - A single pixel or sample can be re-traced in isolation for debugging.
 - `seed` selects an independent stream. The dataset generator gives every
   noisy render and every reference of every frame its own seed.

@@ -1,0 +1,4 @@
+date,scene,backend,threads,width,height,spp,repeats,ms_median,ms_min,ms_max,rays,mrays_per_s,speedup_vs_1_thread,efficiency,commit,dirty,gpu,driver,cuda_toolkit,cpu,logical_cores,os
+20261130-134521,demo,host,1,256,256,16,3,442.786,430.093,446.48,4347755,9.819,,,92846c530c921988b866c10b926885b880416b00,False,none detected,,,Intel(R) Xeon(R) Processor @ 2.10GHz,2,Linux 6.18.44-fc-v880
+20261130-134521,demo,cpu,1,256,256,16,3,440.073,394.279,440.763,4347755,9.88,1.0,1.0,92846c530c921988b866c10b926885b880416b00,False,none detected,,,Intel(R) Xeon(R) Processor @ 2.10GHz,2,Linux 6.18.44-fc-v880
+20261130-134521,demo,cpu,2,256,256,16,3,201.371,199.57,235.927,4347755,21.591,2.185,1.093,92846c530c921988b866c10b926885b880416b00,False,none detected,,,Intel(R) Xeon(R) Processor @ 2.10GHz,2,Linux 6.18.44-fc-v880

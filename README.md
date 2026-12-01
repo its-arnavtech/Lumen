@@ -18,7 +18,7 @@ quality do the GPU and the AI denoiser each buy us? See the
 | `src/lumen/scene/` | In-memory scene, scene builder, built-in PoC scenes |
 | `src/lumen/bvh/` | BVH construction (host) |
 | `src/lumen/io/` | Half-float EXR reader/writer |
-| `src/lumen/render/` | Host reference renderer |
+| `src/lumen/render/` | Host reference renderer, multithreaded CPU back end |
 | `src/lumen/gpu/` | CUDA back end |
 | `apps/` | Command-line tools (`lumen_render`, ...) |
 | `tests/` | C++ unit tests (`ctest`) |
@@ -48,15 +48,17 @@ ctest --test-dir build --output-on-failure
 ```
 build/apps/lumen_render --list-scenes
 build/apps/lumen_render --scene s2_mirror_glass --backend gpu --res 512 --spp 1024 --png s2.png
-build/apps/lumen_render --scene s1_cornell --backend host --res 128 --spp 64 --png-aov s1
+build/apps/lumen_render --scene s1_cornell --backend cpu --res 128 --spp 64 --png-aov s1
 ```
 
-`--backend host` is the serial reference renderer, `--backend gpu` the CUDA
-back end. See [docs/RENDERER.md](docs/RENDERER.md) for conventions.
+`--backend host` is the serial reference renderer, `--backend cpu` the
+multithreaded CPU back end (bit-identical to it; `--threads N`), `--backend gpu`
+the CUDA back end. See [docs/RENDERER.md](docs/RENDERER.md) for conventions.
 
 | Doc | Topic |
 | --- | --- |
 | [docs/RENDERER.md](docs/RENDERER.md) | estimator, materials, AOV conventions, BVH, EXR files |
+| [docs/CPU_BACKEND.md](docs/CPU_BACKEND.md) | multithreaded CPU back end, thread scaling, limits |
 | [docs/DATASET.md](docs/DATASET.md), [docs/DATASET_V1.md](docs/DATASET_V1.md) | dataset generator, toy set, dataset v1 plan and budget |
 | [docs/GPU_PERFORMANCE.md](docs/GPU_PERFORMANCE.md) | GPU profile, optimizations, benchmark sweeps |
 | [docs/DEMO.md](docs/DEMO.md) | final-demo scene and assets |
