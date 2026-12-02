@@ -26,8 +26,8 @@
 <text transform="translate(20,178.0) rotate(-90)" text-anchor="middle">SSIM</text>
 <rect x="95.2" y="252.2" width="45.8" height="57.8" fill="#6b7280"/>
 <text x="118.1" y="247.2" text-anchor="middle">0.219</text>
-<line x1="118.1" y1="259.6" x2="118.1" y2="240.9" stroke="#111" stroke-width="1.5"/>
-<line x1="112.1" y1="259.6" x2="124.1" y2="259.6" stroke="#111" stroke-width="1.5"/>
+<line x1="118.1" y1="260.0" x2="118.1" y2="240.9" stroke="#111" stroke-width="1.5"/>
+<line x1="112.1" y1="260.0" x2="124.1" y2="260.0" stroke="#111" stroke-width="1.5"/>
 <line x1="112.1" y1="240.9" x2="124.1" y2="240.9" stroke="#111" stroke-width="1.5"/>
 <text transform="translate(118.1,324) rotate(40)" text-anchor="start">noisy</text>
 <rect x="171.5" y="76.2" width="45.8" height="233.8" fill="#2563eb"/>
