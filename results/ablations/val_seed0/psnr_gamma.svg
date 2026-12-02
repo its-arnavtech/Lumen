@@ -14,9 +14,9 @@
 <text transform="translate(20,178.0) rotate(-90)" text-anchor="middle">dB</text>
 <rect x="95.2" y="202.0" width="45.8" height="108.0" fill="#6b7280"/>
 <text x="118.1" y="197.0" text-anchor="middle">16.4</text>
-<line x1="118.1" y1="211.2" x2="118.1" y2="196.2" stroke="#111" stroke-width="1.5"/>
+<line x1="118.1" y1="211.2" x2="118.1" y2="196.3" stroke="#111" stroke-width="1.5"/>
 <line x1="112.1" y1="211.2" x2="124.1" y2="211.2" stroke="#111" stroke-width="1.5"/>
-<line x1="112.1" y1="196.2" x2="124.1" y2="196.2" stroke="#111" stroke-width="1.5"/>
+<line x1="112.1" y1="196.3" x2="124.1" y2="196.3" stroke="#111" stroke-width="1.5"/>
 <text transform="translate(118.1,324) rotate(40)" text-anchor="start">noisy</text>
 <rect x="171.5" y="94.3" width="45.8" height="215.7" fill="#2563eb"/>
 <text x="194.4" y="89.3" text-anchor="middle">32.7</text>

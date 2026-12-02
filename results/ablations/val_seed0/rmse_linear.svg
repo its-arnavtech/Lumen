@@ -8,11 +8,11 @@
 <line x1="80" y1="46.0" x2="690" y2="46.0" stroke="#e5e7eb"/>
 <text x="72" y="50.0" text-anchor="end">0.2</text>
 <text transform="translate(20,178.0) rotate(-90)" text-anchor="middle">RMSE</text>
-<rect x="95.2" y="127.2" width="45.8" height="182.8" fill="#6b7280"/>
-<text x="118.1" y="122.2" text-anchor="middle">0.138</text>
-<line x1="118.1" y1="161.0" x2="118.1" y2="75.9" stroke="#111" stroke-width="1.5"/>
-<line x1="112.1" y1="161.0" x2="124.1" y2="161.0" stroke="#111" stroke-width="1.5"/>
-<line x1="112.1" y1="75.9" x2="124.1" y2="75.9" stroke="#111" stroke-width="1.5"/>
+<rect x="95.2" y="128.4" width="45.8" height="181.6" fill="#6b7280"/>
+<text x="118.1" y="123.4" text-anchor="middle">0.138</text>
+<line x1="118.1" y1="169.0" x2="118.1" y2="71.2" stroke="#111" stroke-width="1.5"/>
+<line x1="112.1" y1="169.0" x2="124.1" y2="169.0" stroke="#111" stroke-width="1.5"/>
+<line x1="112.1" y1="71.2" x2="124.1" y2="71.2" stroke="#111" stroke-width="1.5"/>
 <text transform="translate(118.1,324) rotate(40)" text-anchor="start">noisy</text>
 <rect x="171.5" y="285.1" width="45.8" height="24.9" fill="#2563eb"/>
 <text x="194.4" y="280.1" text-anchor="middle">0.0188</text>
