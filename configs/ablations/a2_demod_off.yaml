@@ -26,3 +26,4 @@ weight_decay: 0.0001
 input_transform: log1p
 depth_normalize: true
 checkpoint_every: 0
+grad_clip_norm: 1.0

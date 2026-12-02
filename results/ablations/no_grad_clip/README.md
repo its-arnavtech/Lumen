@@ -1,5 +1,10 @@
 # A1-A4 ablations (FR-14)
 
+> **Superseded.** These runs trained without gradient clipping, and three of the seven seed-1 runs
+> diverged. They are kept as the evidence for clipping (D13). The current study is in
+> [`results/ablations/`](../README.md). The `--seeds 0 1` command below no longer reproduces this
+> table, because the configs now clip at 1.0.
+
 Each variant trained 40 epochs on dataset v1 lean (`configs/ablations/`) with training seeds 0, 1, then scored by `tools/evaluate.py` on the remodulated output of noisy seed 0. `test` is `gallery` + `held_out` (60 frames, never trained or selected on); `val` is `checker` (60 frames, also used to pick `best.pt`). `python tools/run_ablations.py --seeds 0 1` reproduces it.
 
 PSNR columns list one value per training seed, then the mean over seeds and its difference from the baseline. "Consistent" counts the (split, training seed) pairs in which the variant beat the baseline trained with the same seed. † marks a run whose training diverged (see the incidents below the table); means and comparisons that include one measure the divergence as much as the variant.

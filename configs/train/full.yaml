@@ -27,3 +27,5 @@ overfit_iterations: 200
 input_transform: log1p
 depth_normalize: true
 checkpoint_every: 25
+# models/v1_lean.lwt was trained before clipping existed (grad_clip_norm 0); see DECISIONS.md D13.
+grad_clip_norm: 1.0
