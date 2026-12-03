@@ -252,7 +252,7 @@ const S = {
   csv: new Map(),            // method|scene|frame|seed -> row
   csvRows: 0,
   scene: null, frames: [], fi: 0,
-  mode: 'side', slots: ['noisy', null, 'ref'], seed: 0,
+  mode: 'side', slots: ['noisy', null, 'ref'], picked: [false, false, false], seed: 0,
   tonemap: 'gamma22', exposure: 0,
   view: null,                // null = fit; else {z, cx, cy}
   split: 0.5, playing: null,
@@ -365,7 +365,10 @@ function refreshControls() {
   S.frames = S.scene ? sortedFrames(S.scene) : [];
   S.fi = Math.min(S.fi, Math.max(0, S.frames.length - 1));
   const src = sourceList(), firstMethod = [...S.methods].sort()[0];
-  const want = [S.slots[0] || 'noisy', S.slots[1] || (firstMethod ? 'm:' + firstMethod : 'ref'), S.slots[2] || 'ref'];
+  // The middle slot shows the first method until the user picks a source for it, so a method opened after
+  // the page started (or after the dataset) still lands between noisy and reference.
+  const second = S.picked[1] ? S.slots[1] : null;
+  const want = [S.slots[0] || 'noisy', second || (firstMethod ? 'm:' + firstMethod : 'ref'), S.slots[2] || 'ref'];
   ['slotA', 'slotB', 'slotC'].forEach((id, i) => { fillSelect($(id), src, want[i]); S.slots[i] = $(id).value; });
   fillSelect($('seed'), [...S.seeds].sort((a, b) => a - b).map(s => [String(s), 's' + s]), String(S.seed));
   S.seed = +($('seed').value || 0);
@@ -628,7 +631,7 @@ function bindOpening() {
   };
   $('clear').onclick = () => {
     for (const k of ['files', 'scenes', 'csv', 'cache', 'metrics', 'errors']) S[k].clear();
-    S.methods.clear(); S.seeds.clear(); S.csvRows = 0; S.scene = null; S.frames = []; S.fi = 0; S.chartData = null; S.shown = []; S.slots = ['noisy', null, 'ref'];
+    S.methods.clear(); S.seeds.clear(); S.csvRows = 0; S.scene = null; S.frames = []; S.fi = 0; S.chartData = null; S.shown = []; S.slots = ['noisy', null, 'ref']; S.picked = [false, false, false];
     refreshControls();
   };
   const stage = document.body;
@@ -649,7 +652,7 @@ function bindOpening() {
 
 function bindControls() {
   $('scene').onchange = e => { S.scene = e.target.value; S.fi = 0; S.frames = sortedFrames(S.scene); S.view = null; refreshControls(); };
-  ['slotA', 'slotB', 'slotC'].forEach((id, i) => { $(id).onchange = e => { S.slots[i] = e.target.value; S.chartData = null; render(); }; });
+  ['slotA', 'slotB', 'slotC'].forEach((id, i) => { $(id).onchange = e => { S.slots[i] = e.target.value; S.picked[i] = true; S.chartData = null; render(); }; });
   $('seed').onchange = e => { S.seed = +e.target.value; S.chartData = null; render(); };
   $('tonemap').onchange = e => { S.tonemap = e.target.value; render(); };
   $('exposure').oninput = e => { S.exposure = +e.target.value; $('expLabel').textContent = (S.exposure >= 0 ? '+' : '') + S.exposure.toFixed(1); render(); };
