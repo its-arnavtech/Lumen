@@ -35,6 +35,35 @@ namespace {
 
 enum class View { kBeauty, kAlbedo, kNormal, kDepth };
 
+// Linear -> 8-bit sRGB through a table. tonemap_srgb8 calls std::pow per channel, which alone took
+// 35 ms per frame at 1280x720. Entries are tonemap_srgb8 at bin centres, so a value can differ from it
+// by one code only right at a rounding boundary.
+class Srgb8Table {
+ public:
+  Srgb8Table() {
+    std::vector<float> x(3 * kSize);
+    for (int i = 0; i < kSize; ++i) x[3 * i] = x[3 * i + 1] = x[3 * i + 2] = (static_cast<float>(i) + 0.5f) / kSize;
+    const std::vector<uint8_t> rgb = tonemap_srgb8(x.data(), kSize, 0.f);
+    for (int i = 0; i < kSize; ++i) table_[i] = rgb[3 * i];
+  }
+  void encode(const float* in, size_t count, uint8_t* out) const {
+    for (size_t i = 0; i < count; ++i) {
+      const float v = in[i];
+      out[i] = v > 0.f ? table_[std::min(static_cast<int>(v * kSize), kSize - 1)] : table_[0];  // NaN -> 0
+    }
+  }
+
+ private:
+  static constexpr int kSize = 1 << 16;
+  uint8_t table_[kSize];
+};
+
+gpu::GpuOptions live_gpu_options() {
+  gpu::GpuOptions o;
+  o.download_aovs = false;  // guides come from render_aov, only when the camera moves
+  return o;
+}
+
 struct Orbit {
   Vec3 target;
   float yaw = 0.f, pitch = 0.f, radius = 1.f, vfov_tan = 0.36397f;
@@ -60,13 +89,15 @@ struct Orbit {
 class Live {
  public:
   Live(Scene& scene, int w, int h, std::unique_ptr<denoise::Network> net)
-      : scene_(scene), w_(w), h_(h), renderer_(scene), base_(scene.camera) {
+      : scene_(scene), w_(w), h_(h), renderer_(scene, live_gpu_options()), base_(scene.camera) {
     // Orbit the scene camera's own look-at point (Camera::look_at sets focus_distance to it).
     const Vec3 target = scene.camera.position + scene.camera.forward * scene.camera.focus_distance;
     home_ = orbit_ = Orbit::from(scene.camera, target);
     if (net) denoiser_.reset(new gpu::Denoiser(*net));
     denoise_on_ = static_cast<bool>(denoiser_);
-    accum_.assign(static_cast<size_t>(w) * h * 3, 0.f);
+    in_.width = w;  // denoiser input: in_.beauty is the running mean, the guides are refreshed on camera moves
+    in_.height = h;
+    in_.beauty.assign(static_cast<size_t>(w) * h * 3, 0.f);
     pixels_.assign(static_cast<size_t>(w) * h, 0u);
     camera_changed();
   }
@@ -110,34 +141,31 @@ class Live {
       sa.spp = 16;
       sa.seed = 1022;
       renderer_.render_aov(sa, guides_);
+      in_.albedo.swap(guides_.albedo);
+      in_.normal.swap(guides_.normal);
+      in_.depth.swap(guides_.depth);
       aov_dirty_ = false;
     }
     if (!accumulate_) spp_ = 0;
     const float wnew = 1.f / static_cast<float>(spp_ + 1);
-    for (size_t i = 0; i < accum_.size(); ++i) accum_[i] += (fb_.beauty[i] - accum_[i]) * wnew;
+    std::vector<float>& mean = in_.beauty;
+    for (size_t i = 0; i < mean.size(); ++i) mean[i] += (fb_.beauty[i] - mean[i]) * wnew;
     ++spp_;
     denoise_ms_ = 0.0;
-    const std::vector<float>* show = &accum_;
+    const std::vector<float>* show = &mean;
     if (view_ == View::kBeauty && denoise_on_) {
-      Framebuffer in;
-      in.width = w_;
-      in.height = h_;
-      in.beauty = accum_;
-      in.albedo = guides_.albedo;
-      in.normal = guides_.normal;
-      in.depth = guides_.depth;
-      denoise_ms_ = denoiser_->denoise(in, denoised_).milliseconds;
+      denoise_ms_ = denoiser_->denoise(in_, denoised_).milliseconds;
       show = &denoised_;
     }
-    std::vector<uint8_t> rgb;
     const size_t n = static_cast<size_t>(w_) * h_;
+    rgb8_.resize(3 * n);
     switch (view_) {
-      case View::kBeauty: rgb = tonemap_srgb8(show->data(), n, 0.f); break;
-      case View::kAlbedo: rgb = tonemap_srgb8(guides_.albedo.data(), n, 0.f); break;
-      case View::kNormal: rgb = normals_to_rgb8(guides_.normal.data(), n); break;
-      case View::kDepth: rgb = grey_to_rgb8(guides_.depth.data(), n); break;
+      case View::kBeauty: srgb8_.encode(show->data(), 3 * n, rgb8_.data()); break;
+      case View::kAlbedo: srgb8_.encode(in_.albedo.data(), 3 * n, rgb8_.data()); break;
+      case View::kNormal: rgb8_ = normals_to_rgb8(in_.normal.data(), n); break;
+      case View::kDepth: rgb8_ = grey_to_rgb8(in_.depth.data(), n); break;
     }
-    rgb8_ = rgb;
+    const uint8_t* rgb = rgb8_.data();
     for (size_t i = 0; i < n; ++i)
       pixels_[i] = (static_cast<uint32_t>(rgb[3 * i]) << 16) | (static_cast<uint32_t>(rgb[3 * i + 1]) << 8) | rgb[3 * i + 2];
   }
@@ -168,8 +196,9 @@ class Live {
   bool denoise_on_ = false, accumulate_ = true, aov_dirty_ = true;
   View view_ = View::kBeauty;
   uint32_t frame_ = 0, spp_ = 0;
-  Framebuffer fb_, guides_;
-  std::vector<float> accum_, denoised_;
+  Framebuffer fb_, guides_, in_;
+  std::vector<float> denoised_;
+  Srgb8Table srgb8_;
   std::vector<uint32_t> pixels_;
   std::vector<uint8_t> rgb8_;
   double render_ms_ = 0.0, denoise_ms_ = 0.0;
@@ -238,6 +267,10 @@ void present(HWND hwnd, const Live& live) {
   HDC dc = GetDC(hwnd);
   RECT r;
   GetClientRect(hwnd, &r);
+  if (r.right != live.width() || r.bottom != live.height()) {  // resized window: filter instead of dropping rows
+    SetStretchBltMode(dc, HALFTONE);
+    SetBrushOrgEx(dc, 0, 0, nullptr);
+  }
   StretchDIBits(dc, 0, 0, r.right, r.bottom, 0, 0, live.width(), live.height(), live.pixels(), &bi, DIB_RGB_COLORS,
                 SRCCOPY);
   ReleaseDC(hwnd, dc);
@@ -281,10 +314,20 @@ int main(int argc, char** argv) {
     wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
     wc.lpszClassName = L"LumenLive";
     RegisterClassW(&wc);
+    // Centre the window in the work area, shrunk (same aspect, the image is stretched to the client area)
+    // when the frame plus the title bar would not fit, e.g. 1024x768 on a 1440x810 laptop screen at 200%.
+    RECT work{0, 0, 1920, 1080};
+    SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
+    const int aw = work.right - work.left, ah = work.bottom - work.top;
     RECT r{0, 0, w, h};
     AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
-    HWND hwnd = CreateWindowW(L"LumenLive", L"Lumen live", WS_OVERLAPPEDWINDOW | WS_VISIBLE, CW_USEDEFAULT, CW_USEDEFAULT,
-                              r.right - r.left, r.bottom - r.top, nullptr, nullptr, inst, nullptr);
+    const int fw = (r.right - r.left) - w, fh = (r.bottom - r.top) - h;  // frame and title bar
+    const double fit = std::min({1.0, double(aw - fw) / w, double(ah - fh) / h});
+    const int cw = std::max(64, static_cast<int>(w * fit)), ch = std::max(48, static_cast<int>(h * fit));
+    const int ww = cw + fw, wh = ch + fh;
+    HWND hwnd = CreateWindowW(L"LumenLive", L"Lumen live", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+                              work.left + std::max(0, (aw - ww) / 2), work.top + std::max(0, (ah - wh) / 2), ww, wh,
+                              nullptr, nullptr, inst, nullptr);
     if (!hwnd) throw std::runtime_error("cannot create the window");
 
     MSG msg{};
