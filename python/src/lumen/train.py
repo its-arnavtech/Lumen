@@ -18,6 +18,7 @@ from typing import Any
 import numpy as np
 import torch
 import yaml
+from torch.nn.utils import clip_grad_norm_
 from torch.optim import AdamW
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader
@@ -52,6 +53,10 @@ class TrainConfig:
     depth_normalize: bool = False
     learning_rate: float = 1e-3
     weight_decay: float = 1e-4
+    # Clip the global gradient norm to this value before each optimizer step; 0 disables clipping.
+    # Without it one outsized step can push the weights to where fp16 activations overflow and
+    # training never recovers (results/ablations, DECISIONS.md D13).
+    grad_clip_norm: float = 0.0
     colour_weight: float = 0.9
     gradient_weight: float = 0.1
     seed: int = 0
@@ -203,6 +208,23 @@ def autocast_context(device: torch.device, enabled: bool):
     return nullcontext()
 
 
+def gradient_norm_stats(norms: list[torch.Tensor], clip: float) -> dict[str, float]:
+    """Median and max of one epoch's finite per-step gradient norms, and the fraction of steps whose
+    norm exceeded the clip threshold (steps AMP skipped have a non-finite norm and are left out)."""
+    if not norms:
+        return {"grad_norm_median": float("nan"), "grad_norm_max": float("nan"), "clipped_fraction": 0.0}
+    values = torch.stack(norms).float().cpu()
+    values = values[torch.isfinite(values)]
+    if values.numel() == 0:
+        return {"grad_norm_median": float("nan"), "grad_norm_max": float("nan"), "clipped_fraction": 0.0}
+    clipped = float((values > clip).float().mean()) if clip > 0 else 0.0
+    return {
+        "grad_norm_median": float(values.median()),
+        "grad_norm_max": float(values.max()),
+        "clipped_fraction": clipped,
+    }
+
+
 def peak_vram_gb(device: torch.device) -> float:
     if device.type != "cuda":
         return 0.0
@@ -345,22 +367,27 @@ def train(
         return result
 
     log_path = output / "validation_log.csv"
+    fieldnames = [
+        "epoch",
+        "train_loss",
+        "val_psnr",
+        "val_ssim",
+        "learning_rate",
+        "epoch_seconds",
+        "peak_vram_gb",
+        "skipped_steps",
+        "grad_norm_median",
+        "grad_norm_max",
+        "clipped_fraction",
+    ]
     write_header = not log_path.exists() or not resume
+    if not write_header:
+        # Resuming a log written before a column was added: keep its header so rows stay aligned.
+        with log_path.open("r", newline="", encoding="utf-8") as existing:
+            fieldnames = next(csv.reader(existing), None) or fieldnames
     training_started = time.perf_counter()
-    with log_path.open("a", newline="", encoding="utf-8") as stream:
-        writer = csv.DictWriter(
-            stream,
-            fieldnames=[
-                "epoch",
-                "train_loss",
-                "val_psnr",
-                "val_ssim",
-                "learning_rate",
-                "epoch_seconds",
-                "peak_vram_gb",
-                "skipped_steps",
-            ],
-        )
+    with log_path.open("w" if write_header else "a", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fieldnames, extrasaction="ignore")
         if write_header:
             writer.writeheader()
 
@@ -372,6 +399,7 @@ def train(
                 loss_sum = torch.zeros((), device=device)
                 loss_count = 0
                 skipped_steps = 0
+                grad_norms: list[torch.Tensor] = []
                 model.train()
                 for batch_index, batch in enumerate(train_loader):
                     if (
@@ -389,6 +417,14 @@ def train(
                         loss = criterion(prediction, targets)
                     scaler.scale(loss).backward()
                     scale_before = scaler.get_scale() if amp_enabled else 1.0
+                    # Unscale first so the norm (and the clip threshold) is in true gradient units.
+                    scaler.unscale_(optimizer)
+                    grad_norms.append(
+                        clip_grad_norm_(
+                            model.parameters(),
+                            config.grad_clip_norm if config.grad_clip_norm > 0 else float("inf"),
+                        ).detach()
+                    )
                     scaler.step(optimizer)
                     scaler.update()
                     if amp_enabled and scaler.get_scale() < scale_before:
@@ -406,6 +442,7 @@ def train(
                 )
                 scheduler.step()
                 train_loss = float(loss_sum.cpu()) / loss_count if loss_count else float("nan")
+                norm_stats = gradient_norm_stats(grad_norms, config.grad_clip_norm)
                 elapsed = time.perf_counter() - started
                 row = {
                     "epoch": epoch,
@@ -416,6 +453,7 @@ def train(
                     "epoch_seconds": elapsed,
                     "peak_vram_gb": peak_vram_gb(device),
                     "skipped_steps": skipped_steps,
+                    **norm_stats,
                 }
                 writer.writerow(row)
                 stream.flush()

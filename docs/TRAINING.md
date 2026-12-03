@@ -30,11 +30,12 @@ Each checkpoint stores model, optimizer, scheduler, AMP scaler, epoch, best vali
 
 ## Logging
 
-`validation_log.csv` is appended every epoch with train loss, validation PSNR/SSIM, learning rate, epoch seconds, and peak CUDA memory. `training_summary.json` records device, AMP state, channels-last state, parameter count, wall time, GPU-hour estimate, GPU utilization samples when `nvidia-smi` is available, peak VRAM, seed, and commit.
+`validation_log.csv` gets one row per epoch: train loss, validation PSNR/SSIM, learning rate, epoch seconds, peak CUDA memory, the number of steps AMP skipped for non-finite gradients, and the median and maximum gradient norm with the fraction of steps that were clipped. A fresh run replaces the log; `--resume` appends to it. `training_summary.json` records device, AMP state, channels-last state, parameter count, wall time, GPU-hour estimate, GPU utilization samples when `nvidia-smi` is available, peak VRAM, seed, and commit.
 
 ## Resource controls
 
 - AdamW, initial learning rate 1e-3, cosine decay.
+- Global gradient-norm clipping at 1.0 (`grad_clip_norm`, 0 disables it), applied after AMP unscaling. The typical norm is 0.2-0.3, so the clip only catches spikes; without it some seeds diverge (DECISIONS.md D13). It does not prevent fp16 activation overflow: if a log shows every step of an epoch skipped, the run has stalled and needs bf16 autocast or a restart from an earlier checkpoint.
 - Random 128x128 crops, batch 16 in the full config.
 - fp16 AMP is enabled only on CUDA; CPU/MPS automatically use fp32.
 - Channels-last is enabled in full configs.

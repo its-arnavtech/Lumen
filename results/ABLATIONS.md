@@ -2,16 +2,16 @@
 
 ## Status
 
-**Not run.** Ablation configurations and queue scripts are implemented, but no renderer-backed dataset v1 or NVIDIA GPU allocation is available on this host. Missing rows must not be interpreted as evidence.
+**Run.** Results, discussion and the reproducing command: [`results/ablations/README.md`](ablations/README.md). Every variant is trained with two seeds and scored on the validation and test splits by `tools/run_ablations.py`. An earlier run without gradient clipping, superseded, is kept in [`results/ablations/no_grad_clip/`](ablations/no_grad_clip/README.md).
 
-| Ablation | Variants | Config status | Result status |
-| --- | --- | --- | --- |
-| A1 inputs | colour only / +normal / +normal+depth | implemented | not run |
-| A2 albedo demodulation | on / off | implemented | not run |
-| A3 gradient loss | on / off | implemented | not run |
-| A4 base width | 16 / 32 / 48 | implemented | not run |
+| Ablation | Variants | Result status |
+| --- | --- | --- |
+| A1 inputs | colour only / +normal / +normal+depth | run |
+| A2 albedo demodulation | on / off | run |
+| A3 gradient loss | on / off | run |
+| A4 base width | 16 / 32 / 48 | run |
 
-## Execution plan
+## Execution plan (job-queue alternative)
 
 ```bash
 # Generate one queue job per variant.
