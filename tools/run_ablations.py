@@ -239,11 +239,35 @@ def report() -> str:
         "Per-frame rows, per-scene summaries and charts: `results/ablations/<split>_seed<N>/`. Development laptop "
         "(RTX 4060 Laptop GPU); not the PDD target GPU.",
     ]
+    clip = float(base_config(BASELINE).get("grad_clip_norm") or 0.0)
+    if clip > 0:
+        lines += ["", f"Training clips the gradient norm at {clip:g} (`grad_clip_norm`, DECISIONS.md D13). "
+                  + clipping_summary(seeds)]
     incidents = training_incidents(seeds)
-    if incidents:
-        lines += ["", "Training incidents (from each run's `validation_log.csv`; `best.pt` is the best epoch, so a "
-                  "run that recovered is still scored):", "", *incidents]
+    lines += [""] + (["Training incidents (from each run's `validation_log.csv`; `best.pt` is the best epoch, so a "
+                      "run that recovered is still scored):", "", *incidents] if incidents else
+                     ["No run diverged: no run's validation PSNR fell more than 3 dB below its best so far."])
     return "\n".join(lines) + "\n"
+
+
+def clipping_summary(seeds: list[int]) -> str:
+    """How often the clip engaged, from the clipped_fraction column of every run's validation log."""
+    fractions, peaks = [], []
+    for seed in seeds:
+        for variant in VARIANTS:
+            log = run_dir(variant, seed) / "validation_log.csv"
+            if not log.is_file():
+                continue
+            with log.open(encoding="utf-8") as stream:
+                values = [float(r["clipped_fraction"]) for r in csv.DictReader(stream) if r.get("clipped_fraction")]
+            if values:
+                fractions.append(mean(values))
+                peaks.append((max(values), variant, seed))
+    if not fractions:
+        return ""
+    peak, variant, seed = max(peaks)
+    return (f"Across the {len(fractions)} runs, a mean {100 * mean(fractions):.2f}% of steps were clipped; the most "
+            f"in any one epoch was {100 * peak:.1f}% (`{variant}` seed {seed}).")
 
 
 def main(argv: list[str] | None = None) -> int:
