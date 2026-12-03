@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="483" viewBox="0 0 720 483" role="img" aria-labelledby="t d"><title id="t">RQ4: effective speedup of denoising 1 spp</title><desc id="d">A plain render needs N = 64 spp to match the denoised 1-spp PSNR. Effective speedup 2.81x (t(denoise) 6.5 ms, t(1 spp) 0.30 ms).</desc>
+<style>
+svg{--surface:#ffffff;--ink:#191919;--ink2:#666666;--grid:#e7e7e7;--axis:#c2c2c2;--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600}
+@media (prefers-color-scheme: dark){svg{--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05}}
+text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.bg{fill:var(--surface)}.ink{fill:var(--ink)}.ink2{fill:var(--ink2)}
+.grid{stroke:var(--grid);stroke-width:1;fill:none}.axis{stroke:var(--axis);stroke-width:1;fill:none}
+.ref{stroke:var(--ink2);stroke-width:1;fill:none}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.l1{stroke:var(--s1)}.l2{stroke:var(--s2)}.l3{stroke:var(--s3)}.l4{stroke:var(--s4)}
+.f1{fill:var(--s1)}.f2{fill:var(--s2)}.f3{fill:var(--s3)}.f4{fill:var(--s4)}
+.h1{stroke:var(--s1);stroke-width:2;fill:var(--surface)}.h2{stroke:var(--s2);stroke-width:2;fill:var(--surface)}
+.h3{stroke:var(--s3);stroke-width:2;fill:var(--surface)}.h4{stroke:var(--s4);stroke-width:2;fill:var(--surface)}
+.hit{fill:transparent}
+.halo{paint-order:stroke;stroke:var(--surface);stroke-width:4;stroke-linejoin:round}
+</style>
+<rect class="bg" width="720" height="483"/>
+<text class="ink" x="66" y="28" font-size="17" font-weight="600">RQ4: effective speedup of denoising 1 spp</text>
+<text class="ink2" x="66" y="48" font-size="12">A plain render needs N = 64 spp to match the denoised 1-spp PSNR. Effective speedup 2.81x</text>
+<text class="ink2" x="66" y="64" font-size="12">(t(denoise) 6.5 ms, t(1 spp) 0.30 ms).</text>
+<g><circle class="f1 ring" cx="72.0" cy="78.0" r="5"/><text class="ink2" x="82" y="82" font-size="12">plain render</text></g>
+<g><circle class="f2 ring" cx="179.2" cy="78.0" r="5"/><text class="ink2" x="189.2" y="82" font-size="12">denoised 1 spp (unet_cuda)</text></g>
+<line class="grid" x1="66" y1="383.0" x2="600" y2="383.0"/>
+<text class="ink2" x="58" y="387.0" font-size="11" text-anchor="end">15</text>
+<line class="grid" x1="66" y1="310.2" x2="600" y2="310.2"/>
+<text class="ink2" x="58" y="314.2" font-size="11" text-anchor="end">20</text>
+<line class="grid" x1="66" y1="237.5" x2="600" y2="237.5"/>
+<text class="ink2" x="58" y="241.5" font-size="11" text-anchor="end">25</text>
+<line class="grid" x1="66" y1="164.8" x2="600" y2="164.8"/>
+<text class="ink2" x="58" y="168.8" font-size="11" text-anchor="end">30</text>
+<line class="grid" x1="66" y1="92.0" x2="600" y2="92.0"/>
+<text class="ink2" x="58" y="96.0" font-size="11" text-anchor="end">35</text>
+<line class="grid" x1="66.0" y1="92" x2="66.0" y2="383"/>
+<text class="ink2" x="66.0" y="400" font-size="11" text-anchor="middle">1</text>
+<line class="grid" x1="132.8" y1="92" x2="132.8" y2="383"/>
+<text class="ink2" x="132.8" y="400" font-size="11" text-anchor="middle">2</text>
+<line class="grid" x1="199.5" y1="92" x2="199.5" y2="383"/>
+<text class="ink2" x="199.5" y="400" font-size="11" text-anchor="middle">4</text>
+<line class="grid" x1="266.2" y1="92" x2="266.2" y2="383"/>
+<text class="ink2" x="266.2" y="400" font-size="11" text-anchor="middle">8</text>
+<line class="grid" x1="333.0" y1="92" x2="333.0" y2="383"/>
+<text class="ink2" x="333.0" y="400" font-size="11" text-anchor="middle">16</text>
+<line class="grid" x1="399.8" y1="92" x2="399.8" y2="383"/>
+<text class="ink2" x="399.8" y="400" font-size="11" text-anchor="middle">32</text>
+<line class="grid" x1="466.5" y1="92" x2="466.5" y2="383"/>
+<text class="ink2" x="466.5" y="400" font-size="11" text-anchor="middle">64</text>
+<line class="grid" x1="533.2" y1="92" x2="533.2" y2="383"/>
+<text class="ink2" x="533.2" y="400" font-size="11" text-anchor="middle">128</text>
+<line class="grid" x1="600.0" y1="92" x2="600.0" y2="383"/>
+<text class="ink2" x="600.0" y="400" font-size="11" text-anchor="middle">256</text>
+<path class="axis" d="M66 92V383H600"/>
+<text class="ink2" x="333" y="421" font-size="12" text-anchor="middle">samples per pixel (plain render)</text>
+<text class="ink2" transform="translate(16,238) rotate(-90)" font-size="12" text-anchor="middle">PSNR vs reference (dB, gamma)</text>
+<polyline class="line l1" points="66.0,348.8 132.8,313.2 199.5,284.7 266.2,262.6 333.0,236.6 399.8,205.1 466.5,168.8 533.2,130.3 600.0,92.9"/>
+<g><circle class="f1 ring" cx="66.0" cy="348.8" r="5"/><circle class="hit" cx="66.0" cy="348.8" r="11"/><title>plain render: 17.4 dB at spp 1</title></g>
+<g><circle class="f1 ring" cx="132.8" cy="313.2" r="5"/><circle class="hit" cx="132.8" cy="313.2" r="11"/><title>plain render: 19.8 dB at spp 2</title></g>
+<g><circle class="f1 ring" cx="199.5" cy="284.7" r="5"/><circle class="hit" cx="199.5" cy="284.7" r="11"/><title>plain render: 21.8 dB at spp 4</title></g>
+<g><circle class="f1 ring" cx="266.2" cy="262.6" r="5"/><circle class="hit" cx="266.2" cy="262.6" r="11"/><title>plain render: 23.3 dB at spp 8</title></g>
+<g><circle class="f1 ring" cx="333.0" cy="236.6" r="5"/><circle class="hit" cx="333.0" cy="236.6" r="11"/><title>plain render: 25.1 dB at spp 16</title></g>
+<g><circle class="f1 ring" cx="399.8" cy="205.1" r="5"/><circle class="hit" cx="399.8" cy="205.1" r="11"/><title>plain render: 27.2 dB at spp 32</title></g>
+<g><circle class="f1 ring" cx="466.5" cy="168.8" r="5"/><circle class="hit" cx="466.5" cy="168.8" r="11"/><title>plain render: 29.7 dB at spp 64</title></g>
+<g><circle class="f1 ring" cx="533.2" cy="130.3" r="5"/><circle class="hit" cx="533.2" cy="130.3" r="11"/><title>plain render: 32.4 dB at spp 128</title></g>
+<g><circle class="f1 ring" cx="600.0" cy="92.9" r="5"/><circle class="hit" cx="600.0" cy="92.9" r="11"/><title>plain render: 34.9 dB at spp 256</title></g>
+<polyline class="line l2" points="66.0,182.0 600.0,182.0"/>
+<g><circle class="f2 ring" cx="66.0" cy="182.0" r="5"/><circle class="hit" cx="66.0" cy="182.0" r="11"/><title>denoised 1 spp (unet_cuda): 28.8 dB at spp 1</title></g>
+<g><circle class="f2 ring" cx="600.0" cy="182.0" r="5"/><circle class="hit" cx="600.0" cy="182.0" r="11"/><title>denoised 1 spp (unet_cuda): 28.8 dB at spp 256</title></g>
+<text class="ink halo" x="611.0" y="96.9" font-size="12" font-weight="600">34.9 dB</text>
+<text class="ink2" x="66" y="462" font-size="10.5">Data: results/e7/h6_latest.csv, run 20261202-221426, commit 4117b82e. GPU: NVIDIA GeForce RTX 4060 Laptop GPU, driver</text>
+<text class="ink2" x="66" y="475" font-size="10.5">610.74, CUDA runtime 13.3. Development GPU, not the PDD target (RTX 4070 Ti SUPER): not final numbers.</text>
+</svg>

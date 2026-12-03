@@ -20,8 +20,9 @@ E3 (s2_mirror_glass, 512x512, 64 spp):
 
 | Back end | Median ms | Mrays/s | vs one CPU thread |
 |---|---|---|---|
-| gpu | 11.3 | 4,407.0 | 391.5x |
-| cpu_1_thread | 4,440.8 | 11.3 | 1.0x |
+| gpu | 10.7 | 4,680.0 | 290.0x |
+| cpu_1_thread | 3,098.2 | 16.1 | 1.0x |
+| cpu_all_threads | 303.5 | 164.7 | 10.2x |
 
 ## RQ2: BVH
 
@@ -49,9 +50,14 @@ Full-render throughput, S3 at 512x512, 1 spp (Mrays/s):
 | 100,000 | 108.9 | 0.8 |
 | 1,000,000 | 39.8 | 0.4 |
 
+## RQ4: effective speedup
+
+![effective speedup](rq4_effective_speedup.svg)
+
+## RQ3: denoiser quality
+
+Drawn by `tools/evaluate.py` with the per-frame scores: the test-split table and charts are in [`results/eval/v1_lean_test/`](../eval/v1_lean_test/summary.md), the input and design ablations in [`results/ablations/`](../ablations/README.md).
+
 ## Not measured yet
 
-- RQ1, all-thread CPU back end at 512x512 (E3 row is a placeholder): needs a run on the GPU laptop. `results/cpu/` has thread scaling from a different (2-core sandbox) machine, which is not mixed into these charts.
-- RQ3 quality table and image crops: need the trained denoiser; produced by `tools/evaluate.py` (`docs/EVALUATION.md`), not drawn here.
-- RQ4 effective speedup: no results/e7 yet (run tools/run_e7.py on the GPU machine, then with a denoiser).
 - All GPU numbers above are from the development laptop, not the PDD target GPU, and must be re-run there for the report.
