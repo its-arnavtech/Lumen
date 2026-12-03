@@ -26,6 +26,7 @@ from torch.utils.data import DataLoader
 from .dataset import MemmapCropDataset
 from .features import decode_colour
 from .features import input_transform as config_transform
+from .gpu_crops import GpuCropLoader
 from .losses import CompressedGradientLoss, power_compress
 from .metrics import psnr, ssim
 from .model import UNetDenoiser, parameter_count
@@ -41,6 +42,10 @@ class TrainConfig:
     batch_size: int = 16
     epochs: int = 50
     num_workers: int = 0
+    # Training-batch builder: "cpu" (MemmapCropDataset in DataLoader workers) or "gpu" (lumen.gpu_crops:
+    # crops cut and transformed on the GPU; only the noisy crops go through workers when the noisy
+    # frames do not fit in VRAM). Validation always uses the CPU loader.
+    loader: str = "cpu"
     base_width: int = 32
     depth: int = 3
     use_normal: bool = True
@@ -115,6 +120,25 @@ def set_seed(seed: int) -> None:
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
+
+
+def make_gpu_loader(config: TrainConfig, device: torch.device) -> GpuCropLoader:
+    return GpuCropLoader(
+        config.data_root,
+        config.train_split,
+        device,
+        crop_size=config.crop_size,
+        batch_size=config.batch_size,
+        seed=config.seed,
+        use_normal=config.use_normal,
+        use_depth=config.use_depth,
+        demodulate=config.demodulate,
+        firefly_clamp=config.firefly_clamp,
+        colour_scaling=config.colour_scaling,
+        input_transform=config.input_transform,
+        depth_normalize=config.depth_normalize,
+        num_workers=config.num_workers,
+    )
 
 
 def make_loader(config: TrainConfig, split: str, training: bool) -> DataLoader:
@@ -332,7 +356,13 @@ def train(
         yaml.safe_dump(asdict(config), sort_keys=True), encoding="utf-8"
     )
 
-    train_loader = make_loader(config, config.train_split, training=True)
+    if config.loader not in ("cpu", "gpu"):
+        raise ValueError(f"loader must be 'cpu' or 'gpu', not {config.loader!r}")
+    train_loader = (
+        make_gpu_loader(config, device)
+        if config.loader == "gpu"
+        else make_loader(config, config.train_split, training=True)
+    )
     try:
         val_loader = make_loader(config, config.val_split, training=False)
     except (KeyError, ValueError):
