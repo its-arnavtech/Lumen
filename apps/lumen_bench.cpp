@@ -28,6 +28,7 @@
 #include "lumen/render/host_render.h"
 #include "lumen/render/metrics.h"
 #include "lumen/scene/builtin.h"
+#include "lumen/scene/loader.h"
 #if defined(LUMEN_HAS_CUDA)
 #include "lumen/gpu/gpu_render.h"
 #endif
@@ -98,7 +99,7 @@ int parity(const lumen_cli::Args& a) {
   return 1;
 #else
   const std::string name = a.str("scene", "s1_cornell");
-  Scene scene = make_builtin_scene(name);
+  Scene scene = load_scene(name);
   scene.build_bvh();
   const RenderSettings s = settings_from(a, 256, 1024);
   Framebuffer host, dev;
@@ -167,7 +168,7 @@ int throughput(const lumen_cli::Args& a) {
   const std::string name = a.str("scene", "s2_mirror_glass");
   BuiltinOptions bo;
   bo.triangles = static_cast<uint32_t>(a.integer("triangles", 1000));
-  Scene scene = make_builtin_scene(name, bo);
+  Scene scene = load_scene(name, bo);
   scene.build_bvh();
   const RenderSettings s = settings_from(a, 512, 64);
   const int repeats = static_cast<int>(a.integer("repeats", 3));
@@ -328,7 +329,7 @@ int sweep(const lumen_cli::Args& a) {
     for (uint32_t tris : tri_list) {
       BuiltinOptions bo;
       if (is_s3) bo.triangles = tris;
-      Scene scene = make_builtin_scene(scene_name, bo);
+      Scene scene = load_scene(scene_name, bo);
       scene.build_bvh();
 #if defined(LUMEN_HAS_CUDA)
       std::unique_ptr<gpu::GpuRenderer> gpu;
@@ -407,7 +408,7 @@ int blocks(const lumen_cli::Args& a) {
   BuiltinOptions bo;
   bo.triangles = static_cast<uint32_t>(a.integer("triangles", 100000));
   const std::string name = a.str("scene", "s3_triangles");
-  Scene scene = make_builtin_scene(name, bo);
+  Scene scene = load_scene(name, bo);
   BvhBuildOptions bvh_opts;
   bvh_opts.max_leaf_size = static_cast<int>(a.integer("max-leaf", bvh_opts.max_leaf_size));
   bvh_opts.intersect_cost = static_cast<float>(a.real("intersect-cost", bvh_opts.intersect_cost));
