@@ -17,8 +17,12 @@ trained model that ships in `models/` (`v1_lean.lwt`, trained on dataset v1; `po
 
 ```
 build/apps/lumen_render --scene demo --backend gpu --res 1024x768 --spp 1 --denoise models/v1_lean.lwt --png demo.png --png-noisy demo_1spp.png
-build/apps/lumen_live --scene demo --denoise models/v1_lean.lwt        # interactive viewer (Windows)
+build/apps/lumen_live --scene demo --res 1280x720 --denoise models/v1_lean.lwt   # interactive viewer (Windows)
 ```
+
+On Windows, `demo.bat` runs the whole demo: the same frame on the CPU and the GPU, 1 spp before and
+after the denoiser, a 4096-spp reference (all in `renders/demo_stills/`), then the live viewer
+(`demo.bat live` for the viewer alone; [docs/DEMO.md](docs/DEMO.md) has the script and controls).
 
 `--scene` takes a built-in name (`--list-scenes`) or any JSON scene file (`scenes/`,
 [format](docs/SCENE_FORMAT.md)); OBJ meshes can be referenced from it. Without a GPU, use

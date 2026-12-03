@@ -98,6 +98,28 @@ TEST(gpu, deterministic_and_seeded) {
   CHECK(a.beauty != c.beauty);
 }
 
+TEST(gpu, beauty_only_render_skips_the_aovs) {
+  // GpuOptions::download_aovs = false (the live viewer): same beauty, no AOV buffers, and
+  // render_aov still fills them.
+  const Scene scene = make_s1_cornell();
+  gpu::GpuRenderer full(scene);
+  gpu::GpuOptions options;
+  options.download_aovs = false;
+  gpu::GpuRenderer lean(scene, options);
+  const RenderSettings s = settings(24, 16, 4);
+  Framebuffer a, b, g;
+  full.render(s, a);
+  b.albedo.assign(5, 1.f);  // a stale buffer from an earlier frame must not survive
+  lean.render(s, b);
+  CHECK(b.width == 24 && b.height == 16);
+  CHECK(a.beauty == b.beauty);
+  CHECK(b.albedo.empty() && b.normal.empty() && b.depth.empty());
+  lean.render_aov(s, g);
+  CHECK(g.albedo == a.albedo);
+  CHECK(g.normal == a.normal);
+  CHECK(g.depth == a.depth);
+}
+
 TEST(gpu, aov_pass_matches_beauty_pass) {
   const Scene scene = make_s4_unseen();
   gpu::GpuRenderer r(scene);

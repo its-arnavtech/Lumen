@@ -51,6 +51,9 @@ struct GpuOptions {
   // Windows, about 2 s). 0 = automatic.
   uint64_t max_paths_per_launch = 0;
   bool use_bvh = true;  // false: brute-force triangle intersection (E4 reference)
+  // false: render() copies back only the beauty buffer and leaves the AOV buffers of its output empty
+  // (the live viewer renders its guides separately with render_aov). render_aov() always copies them.
+  bool download_aovs = true;
 };
 
 class GpuRenderer {

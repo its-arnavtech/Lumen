@@ -179,7 +179,17 @@ struct GpuRenderer::Impl {
 
     RenderStats st;
     st.milliseconds = ms;
-    out.resize(static_cast<int>(s.width), static_cast<int>(s.height));
+    const bool aovs = aov_only || options.download_aovs;
+    if (aovs) {
+      out.resize(static_cast<int>(s.width), static_cast<int>(s.height));
+    } else {  // beauty only: no zero fill, since the download overwrites every value
+      out.width = static_cast<int>(s.width);
+      out.height = static_cast<int>(s.height);
+      out.beauty.resize(3 * pixels);
+      out.albedo.clear();
+      out.normal.clear();
+      out.depth.clear();
+    }
     if (!aov_only) {
       unsigned long long r = 0;
       rays.download(&r, 1);
@@ -188,9 +198,11 @@ struct GpuRenderer::Impl {
     } else {
       st.rays = uint64_t(pixels) * s.spp;
     }
-    albedo.download(out.albedo.data(), 3 * pixels);
-    normal.download(out.normal.data(), 3 * pixels);
-    depth.download(out.depth.data(), pixels);
+    if (aovs) {
+      albedo.download(out.albedo.data(), 3 * pixels);
+      normal.download(out.normal.data(), 3 * pixels);
+      depth.download(out.depth.data(), pixels);
+    }
     // Same normalization as the host renderer: sum * (1 / spp) in float.
     const float inv = 1.f / static_cast<float>(s.spp);
     for (float& v : out.beauty) v *= inv;
