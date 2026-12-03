@@ -1,0 +1,15 @@
+{
+  "device": "cuda",
+  "amp": true,
+  "channels_last": true,
+  "parameters": 4380579,
+  "epochs_completed": 40,
+  "best_val_psnr": 37.044992446899414,
+  "peak_vram_gb": 0.6550407409667969,
+  "seed": 1,
+  "commit_hash": "36f2094e273655cdcaabc405c1400e0d983019a0",
+  "wall_time_seconds": 45805.3759206,
+  "gpu_hours": 12.7237155335,
+  "gpu_utilization_mean_percent": 68.4478301015697,
+  "gpu_utilization_max_percent": 100.0
+}
