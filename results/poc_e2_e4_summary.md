@@ -11,17 +11,19 @@ Not the PDD target GPU (RTX 4070 Ti SUPER): development numbers only. Re-run on 
 | s1_cornell | 256x256, 1024 spp | 0.0001% | < 1% | PASS | 0 / 256 |
 | s2_mirror_glass | 256x256, 1024 spp | 0.0085% | < 2% | PASS | 1 / 256 |
 
-CPU side: serial host renderer (bit-identical to the multithreaded CPU back end by design, #10).
+CPU side: serial host renderer (bit-identical to the multithreaded CPU back end, tested in `cpu.*`, #10).
 
 ## E3: throughput and speedup (H3)
 
 | Back end | Median ms (min-max) | Mrays/s |
 | --- | --- | --- |
-| gpu | 11.3 (8.8-11.4) | 4407.0 |
-| cpu_all_threads | pending #10 | pending #10 |
-| cpu_1_thread | 4440.8 (4112.8-4447.1) | 11.3 |
+| gpu | 10.7 (10.7-10.7) | 4680.0 |
+| cpu_all_threads | 303.5 (290.0-306.6) | 164.7 |
+| cpu_1_thread | 3098.2 (3039.6-3172.3) | 16.1 |
 
-GPU speedup over **one** CPU thread: 391.5x. H3 is defined against all threads; that ratio needs the multithreaded CPU back end (#10). GPU throughput 4407 Mrays/s vs the 50 Mrays/s lever threshold: above.
+GPU speedup over the multithreaded CPU back end (all threads, not hand-vectorized, PDD D2): **28.4x** (H3 target >= 10x: PASS).
+GPU speedup over one CPU thread: 290.1x.
+GPU throughput 4680 Mrays/s vs the 50 Mrays/s lever threshold: above.
 
 ## E4: BVH scaling (H4)
 

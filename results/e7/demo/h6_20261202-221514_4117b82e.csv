@@ -1,0 +1,2 @@
+date,scene,width,height,backend,device,emulated,valid_for_target_gpu,ref_spp,t1spp_ms_median,t1spp_ms_min,t1spp_ms_max,t1spp_repeats,mrays_per_s,denoiser,commit,dirty,gpu,driver,cuda_toolkit,cpu,logical_cores,os
+20261202-221514,demo,512,512,gpu,NVIDIA GeForce RTX 4060 Laptop GPU,False,True,2048,0.629,0.623,0.646,20,1728.306,skipped,4117b82ec5d66ec84a0d3d09bbd5d954731e1207,False,NVIDIA GeForce RTX 4060 Laptop GPU,610.74,runtime 13.3,Intel(R) Core(TM) Ultra 9 185H,22,Windows 11 (10.0.26300)

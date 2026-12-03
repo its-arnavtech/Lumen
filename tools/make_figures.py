@@ -13,8 +13,8 @@ and listed under "Not measured yet" in results/figures/README.md.
                      results/e3/latest.csv (headline at 512x512, 64 spp, M3: >= 10x)
   RQ2  BVH           results/e4/latest.csv (time per ray, speedup over brute force, M4: >= 50x at 100k triangles),
                      results/bench/latest.csv (full-render throughput vs triangle count)
-  RQ3  quality       not drawn here: the quality table and image crops come from tools/evaluate.py once a trained
-                     model exists (listed as not measured)
+  RQ3  quality       not drawn here: tools/evaluate.py draws the quality table and charts (results/eval/<run>/);
+                     the README links them and the ablations
   RQ4  effective     results/e7/{psnr,h6}_latest.csv, only when they hold a result that is valid for the target GPU
        speedup       (tools/run_e7.py with a denoiser)
 
@@ -308,13 +308,16 @@ def write_readme(out: Path, figs: list[Path], bench, e3, e4, rq4_reason: str | N
         L.append("")
     if "rq4_effective_speedup.svg" in names:
         L += ["## RQ4: effective speedup", "", "![effective speedup](rq4_effective_speedup.svg)", ""]
+    L += ["## RQ3: denoiser quality", "",
+          "Drawn by `tools/evaluate.py` with the per-frame scores: the test-split table and charts are in "
+          "[`results/eval/v1_lean_test/`](../eval/v1_lean_test/summary.md), the input and design ablations in "
+          "[`results/ablations/`](../ablations/README.md).", ""]
     L += ["## Not measured yet", ""]
     if e3 and any(r["backend"] == "cpu_all_threads" and not num(r["ms_median"]) for r in e3):
         L.append("- RQ1, all-thread CPU back end at 512x512 (E3 row is a placeholder): needs a run on the GPU laptop. "
                  "`results/cpu/` has thread scaling from a different (2-core sandbox) machine, which is not mixed into these charts.")
-    L.append("- RQ3 quality table and image crops: need the trained denoiser; produced by `tools/evaluate.py` "
-             "(`docs/EVALUATION.md`), not drawn here.")
-    L.append("- RQ4 effective speedup: " + (rq4_reason or "drawn above") + "." if rq4_reason else "- RQ4: drawn above.")
+    if rq4_reason:
+        L.append("- RQ4 effective speedup: " + rq4_reason + ".")
     L.append("- All GPU numbers above are from the development laptop, not the PDD target GPU, and must be re-run there for the report.")
     (out / "README.md").write_text("\n".join(L) + "\n", encoding="utf-8")
 

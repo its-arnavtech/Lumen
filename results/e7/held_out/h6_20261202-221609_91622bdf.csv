@@ -1,0 +1,2 @@
+date,scene,width,height,backend,device,emulated,valid_for_target_gpu,ref_spp,t1spp_ms_median,t1spp_ms_min,t1spp_ms_max,t1spp_repeats,mrays_per_s,denoiser,commit,dirty,gpu,driver,cuda_toolkit,cpu,logical_cores,os
+20261202-221609,scenes/held_out.json,512,512,gpu,NVIDIA GeForce RTX 4060 Laptop GPU,False,True,2048,0.773,0.767,0.78,20,1620.61,skipped,91622bdfeafb29dd32a59064300db6e7486d3515,False,NVIDIA GeForce RTX 4060 Laptop GPU,610.74,runtime 13.3,Intel(R) Core(TM) Ultra 9 185H,22,Windows 11 (10.0.26300)

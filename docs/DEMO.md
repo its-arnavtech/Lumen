@@ -21,7 +21,10 @@ development laptop (RTX 4060 Laptop GPU, 22 CPU threads):
 | 5. Live viewer | `lumen_live --res 1280x720 --denoise models/v1_lean.lwt` | about 30 fps |
 
 The stills land in `renders/demo_stills/`, and the noisy and denoised ones open when the renders finish.
-`demo.bat live` starts only the viewer, `demo.bat stills` only renders. `LUMEN_RES` and `LUMEN_SCENE`
+`demo.bat live` starts only the viewer, `demo.bat stills` only renders. `demo.bat replay` renders the
+demo orbit if `renders/demo` is missing (about 30 s), denoises its 49 frames into
+`renders/demo/denoised/lumen_unet/` and opens the replay viewer: choose **Add folder...** and pick
+`renders/demo` to get noisy, denoised and reference side by side (Split view, wheel zoom, arrow keys step frames). `LUMEN_RES` and `LUMEN_SCENE`
 override the resolution and the scene.
 
 Live viewer controls: left drag orbits, the wheel dollies, `D` toggles the denoiser, `A` toggles

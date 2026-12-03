@@ -181,7 +181,7 @@ def read_rgb(path: Path) -> np.ndarray:
 def render_ladder(render: Path, a: argparse.Namespace, ladder: list[int], work: Path) -> Path:
     """Renders the spp ladder, the AOV pass and the reference; lays out the 1-spp frame for a denoiser."""
     work.mkdir(parents=True, exist_ok=True)
-    frame = work / "data" / a.scene / "0000"
+    frame = work / "data" / scene_label(a.scene) / "0000"
     frame.mkdir(parents=True, exist_ok=True)
     params = {"scene": a.scene, "res": a.res, "backend": a.backend, "ladder": ladder, "ref_spp": a.ref_spp,
               "aov_spp": a.aov_spp, "seeds": [NOISY_SEED, AOV_SEED, REF_SEED]}
@@ -379,6 +379,11 @@ def write_summary(path: Path, a: argparse.Namespace, rows: list[dict], timing: d
     print(f"wrote {rel(path)}")
 
 
+def scene_label(scene: str) -> str:
+    """Directory name for a scene: a built-in name as given, a JSON scene file by its stem."""
+    return Path(scene).stem if scene.lower().endswith(".json") else scene
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--bin-dir", type=Path, default=REPO / "build" / "apps")
@@ -436,7 +441,7 @@ def main() -> int:
 
     den = h6 = None
     if a.denoised_root:
-        den = load_denoiser(a.denoised_root, a.method, a.scene, read_rgb(frame / "ref.exr"), a.denoise_ms)
+        den = load_denoiser(a.denoised_root, a.method, scene_label(a.scene), read_rgb(frame / "ref.exr"), a.denoise_ms)
         h6 = evaluate_h6(rows, t1, den, a.metric)
         h6["valid"] = bool(target_valid and den["valid_for_h6"])
     else:

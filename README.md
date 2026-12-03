@@ -22,7 +22,8 @@ build/apps/lumen_live --scene demo --res 1280x720 --denoise models/v1_lean.lwt  
 
 On Windows, `demo.bat` runs the whole demo: the same frame on the CPU and the GPU, 1 spp before and
 after the denoiser, a 4096-spp reference (all in `renders/demo_stills/`), then the live viewer
-(`demo.bat live` for the viewer alone; [docs/DEMO.md](docs/DEMO.md) has the script and controls).
+(`demo.bat live` for the viewer alone, `demo.bat replay` for the replay viewer with noisy, denoised and
+reference side by side; [docs/DEMO.md](docs/DEMO.md) has the script and controls).
 
 `--scene` takes a built-in name (`--list-scenes`) or any JSON scene file (`scenes/`,
 [format](docs/SCENE_FORMAT.md)); OBJ meshes can be referenced from it. Without a GPU, use
@@ -40,6 +41,10 @@ RTX 4060 Laptop GPU; [full table](results/eval/v1_lean_test/summary.md)):
 | a-trous (CPU) | 29.73 | 0.887 | 0.271 | 3,339 |
 | **Lumen U-Net, CUDA kernels** | **32.82** | **0.904** | **0.075** | **5.1** |
 | Lumen U-Net, PyTorch fp16 | 32.82 | 0.904 | 0.075 | 7.5 |
+
+Effective speedup (RQ4, [results/e7](results/e7/summary.md)): the denoised 1-spp frame matches a plain render of
+64 spp on the unseen `held_out` scene (6.8x less time end to end) and 128 spp on `demo` (11.3x). The GPU back end is
+28x faster than all 22 CPU threads and 290x faster than one ([results/e3](results/poc_e2_e4_summary.md)).
 
 Train your own model end to end (render the dataset, train, export, evaluate against the classical
 baselines), resumable at every step:
