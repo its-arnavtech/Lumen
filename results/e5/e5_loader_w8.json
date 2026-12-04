@@ -1,0 +1,15 @@
+{
+  "crops": 9872,
+  "batches": 617,
+  "seconds": 10.03923960000975,
+  "crops_per_second": 983.3414076490825,
+  "startup_seconds": 36.645501199993305,
+  "input_transform": "log1p",
+  "depth_normalize": true,
+  "batch_size": 16,
+  "workers": 8,
+  "crop_size": 128,
+  "split": "train",
+  "commit_hash": "49c003af9d849a2074518e1c40564a6057841a71",
+  "platform": "Windows-10-10.0.26300-SP0"
+}

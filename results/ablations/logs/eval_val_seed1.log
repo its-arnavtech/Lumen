@@ -1,0 +1,10 @@
+480 rows (480 ok, 0 missing or mismatched); methods: noisy, a1_colour_normal, a1_colour_normal_depth, a1_colour_only, a2_demod_off, a3_gradient_off, a4_width16, a4_width48
+  noisy        PSNR(gamma) 16.36 dB  SSIM(gamma) 0.219  frames 60
+  a1_colour_normal PSNR(gamma) 32.48 dB  SSIM(gamma) 0.882  frames 60
+  a1_colour_normal_depth PSNR(gamma) 32.73 dB  SSIM(gamma) 0.887  frames 60
+  a1_colour_only PSNR(gamma) 32.56 dB  SSIM(gamma) 0.885  frames 60
+  a2_demod_off PSNR(gamma) 26.06 dB  SSIM(gamma) 0.816  frames 60
+  a3_gradient_off PSNR(gamma) 32.00 dB  SSIM(gamma) 0.877  frames 60
+  a4_width16   PSNR(gamma) 33.68 dB  SSIM(gamma) 0.900  frames 60
+  a4_width48   PSNR(gamma) 31.51 dB  SSIM(gamma) 0.880  frames 60
+wrote results\ablations\val_seed1/evaluation.csv, summary.csv, summary.md, psnr_gamma.svg, ssim_gamma.svg, rmse_linear.svg, runtime.svg

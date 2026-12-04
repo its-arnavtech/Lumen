@@ -1,0 +1,3 @@
++ C:\Lumen\.venv\Scripts\python.exe -m lumen.train C:\Lumen\configs\ablations\a1_colour_only.yaml
+failed: ['C:\\Lumen\\.venv\\Scripts\\python.exe', '-m', 'lumen.train', WindowsPath('C:/Lumen/configs/ablations/a1_colour_only.yaml')]
+CLIPRUN_EXIT 1

@@ -1,0 +1,610 @@
+'vswhere.exe' is not recognized as an internal or external command,
+operable program or batch file.
+dataset 'v1_lean': 600 frames at 512x512, 8 x 1 spp noisy, 2048 spp reference
+  rays per frame ~ 4.32 G (assuming 8 rays per path)
+  disk ~ 10.70 GB (34 half-float channels per pixel, uncompressed)
+  at 50 Mrays/s: 86.3 s per frame, 14.39 GPU-h total
+  at 150 Mrays/s: 28.8 s per frame, 4.80 GPU-h total
+  at 300 Mrays/s: 14.4 s per frame, 2.40 GPU-h total
+[1/600] cornell frame 0 (skipped), elapsed 0.0 min, eta 1.6 min
+[2/600] cornell frame 1 (skipped), elapsed 0.0 min, eta 0.8 min
+[3/600] cornell frame 2 (skipped), elapsed 0.0 min, eta 0.5 min
+[4/600] cornell frame 3 (skipped), elapsed 0.0 min, eta 0.4 min
+[5/600] cornell frame 4 (skipped), elapsed 0.0 min, eta 0.3 min
+[6/600] cornell frame 5 (skipped), elapsed 0.0 min, eta 0.3 min
+[7/600] cornell frame 6 (skipped), elapsed 0.0 min, eta 0.2 min
+[8/600] cornell frame 7 (skipped), elapsed 0.0 min, eta 0.2 min
+[9/600] cornell frame 8 (skipped), elapsed 0.0 min, eta 0.2 min
+[10/600] cornell frame 9 (skipped), elapsed 0.0 min, eta 0.2 min
+[11/600] cornell frame 10 (skipped), elapsed 0.0 min, eta 0.3 min
+[12/600] cornell frame 11 (skipped), elapsed 0.0 min, eta 0.2 min
+[13/600] cornell frame 12 (skipped), elapsed 0.0 min, eta 0.2 min
+[14/600] cornell frame 13 (skipped), elapsed 0.0 min, eta 0.2 min
+[15/600] cornell frame 14 (skipped), elapsed 0.0 min, eta 0.2 min
+[16/600] cornell frame 15 (skipped), elapsed 0.0 min, eta 0.2 min
+[17/600] cornell frame 16 (skipped), elapsed 0.0 min, eta 0.2 min
+[18/600] cornell frame 17 (skipped), elapsed 0.0 min, eta 0.2 min
+[19/600] cornell frame 18 (skipped), elapsed 0.0 min, eta 0.1 min
+[20/600] cornell frame 19 (skipped), elapsed 0.0 min, eta 0.1 min
+[21/600] cornell frame 20 (skipped), elapsed 0.0 min, eta 0.2 min
+[22/600] cornell frame 21 (skipped), elapsed 0.0 min, eta 0.2 min
+[23/600] cornell frame 22 (skipped), elapsed 0.0 min, eta 0.2 min
+[24/600] cornell frame 23 (skipped), elapsed 0.0 min, eta 0.2 min
+[25/600] cornell frame 24 (skipped), elapsed 0.0 min, eta 0.2 min
+[26/600] cornell frame 25 (skipped), elapsed 0.0 min, eta 0.2 min
+[27/600] cornell frame 26 (skipped), elapsed 0.0 min, eta 0.2 min
+[28/600] cornell frame 27 (skipped), elapsed 0.0 min, eta 0.1 min
+[29/600] cornell frame 28 (skipped), elapsed 0.0 min, eta 0.1 min
+[30/600] cornell frame 29 (skipped), elapsed 0.0 min, eta 0.1 min
+[31/600] cornell frame 30 (skipped), elapsed 0.0 min, eta 0.2 min
+[32/600] cornell frame 31 (skipped), elapsed 0.0 min, eta 0.2 min
+[33/600] cornell frame 32 (skipped), elapsed 0.0 min, eta 0.2 min
+[34/600] cornell frame 33 (skipped), elapsed 0.0 min, eta 0.2 min
+[35/600] cornell frame 34 (skipped), elapsed 0.0 min, eta 0.2 min
+[36/600] cornell frame 35 (skipped), elapsed 0.0 min, eta 0.1 min
+[37/600] cornell frame 36 (skipped), elapsed 0.0 min, eta 0.1 min
+[38/600] cornell frame 37 (skipped), elapsed 0.0 min, eta 0.1 min
+[39/600] cornell frame 38 (skipped), elapsed 0.0 min, eta 0.1 min
+[40/600] cornell frame 39 (skipped), elapsed 0.0 min, eta 0.1 min
+[41/600] cornell frame 40 (skipped), elapsed 0.0 min, eta 0.2 min
+[42/600] cornell frame 41 (skipped), elapsed 0.0 min, eta 0.2 min
+[43/600] cornell frame 42 (skipped), elapsed 0.0 min, eta 0.2 min
+[44/600] cornell frame 43 (skipped), elapsed 0.0 min, eta 0.2 min
+[45/600] cornell frame 44 (skipped), elapsed 0.0 min, eta 0.1 min
+[46/600] cornell frame 45 (skipped), elapsed 0.0 min, eta 0.1 min
+[47/600] cornell frame 46 (skipped), elapsed 0.0 min, eta 0.1 min
+[48/600] cornell frame 47 (skipped), elapsed 0.0 min, eta 0.1 min
+[49/600] cornell frame 48 (skipped), elapsed 0.0 min, eta 0.1 min
+[50/600] cornell frame 49 (skipped), elapsed 0.0 min, eta 0.1 min
+[51/600] cornell frame 50 (skipped), elapsed 0.0 min, eta 0.2 min
+[52/600] cornell frame 51 (skipped), elapsed 0.0 min, eta 0.2 min
+[53/600] cornell frame 52 (skipped), elapsed 0.0 min, eta 0.2 min
+[54/600] cornell frame 53 (skipped), elapsed 0.0 min, eta 0.1 min
+[55/600] cornell frame 54 (skipped), elapsed 0.0 min, eta 0.1 min
+[56/600] cornell frame 55 (skipped), elapsed 0.0 min, eta 0.1 min
+[57/600] cornell frame 56 (skipped), elapsed 0.0 min, eta 0.1 min
+[58/600] cornell frame 57 (skipped), elapsed 0.0 min, eta 0.1 min
+[59/600] cornell frame 58 (skipped), elapsed 0.0 min, eta 0.1 min
+[60/600] cornell frame 59 (skipped), elapsed 0.0 min, eta 0.1 min
+[61/600] cornell frame 60 (skipped), elapsed 0.0 min, eta 0.2 min
+[62/600] cornell frame 61 (skipped), elapsed 0.0 min, eta 0.1 min
+[63/600] cornell frame 62 (skipped), elapsed 0.0 min, eta 0.1 min
+[64/600] cornell frame 63 (skipped), elapsed 0.0 min, eta 0.1 min
+[65/600] cornell frame 64 (skipped), elapsed 0.0 min, eta 0.1 min
+[66/600] cornell frame 65 (skipped), elapsed 0.0 min, eta 0.1 min
+[67/600] cornell frame 66 (skipped), elapsed 0.0 min, eta 0.1 min
+[68/600] cornell frame 67 (skipped), elapsed 0.0 min, eta 0.1 min
+[69/600] cornell frame 68 (skipped), elapsed 0.0 min, eta 0.1 min
+[70/600] cornell frame 69 (skipped), elapsed 0.0 min, eta 0.1 min
+[71/600] cornell frame 70 (skipped), elapsed 0.0 min, eta 0.1 min
+[72/600] cornell frame 71 (skipped), elapsed 0.0 min, eta 0.1 min
+[73/600] cornell frame 72 (skipped), elapsed 0.0 min, eta 0.1 min
+[74/600] cornell frame 73 (skipped), elapsed 0.0 min, eta 0.1 min
+[75/600] cornell frame 74 (skipped), elapsed 0.0 min, eta 0.1 min
+[76/600] cornell frame 75 (skipped), elapsed 0.0 min, eta 0.1 min
+[77/600] cornell frame 76 (skipped), elapsed 0.0 min, eta 0.1 min
+[78/600] cornell frame 77 (skipped), elapsed 0.0 min, eta 0.1 min
+[79/600] cornell frame 78 2.0 s GPU, elapsed 0.1 min, eta 0.4 min
+[80/600] cornell frame 79 2.0 s GPU, elapsed 0.1 min, eta 0.6 min
+[81/600] cornell frame 80 2.0 s GPU, elapsed 0.1 min, eta 0.8 min
+[82/600] cornell frame 81 2.0 s GPU, elapsed 0.2 min, eta 1.0 min
+[83/600] cornell frame 82 2.0 s GPU, elapsed 0.2 min, eta 1.2 min
+[84/600] cornell frame 83 2.0 s GPU, elapsed 0.2 min, eta 1.4 min
+[85/600] cornell frame 84 2.0 s GPU, elapsed 0.3 min, eta 1.6 min
+[86/600] cornell frame 85 2.1 s GPU, elapsed 0.3 min, eta 1.8 min
+[87/600] cornell frame 86 2.1 s GPU, elapsed 0.3 min, eta 2.0 min
+[88/600] cornell frame 87 2.1 s GPU, elapsed 0.4 min, eta 2.2 min
+[89/600] cornell frame 88 2.1 s GPU, elapsed 0.4 min, eta 2.4 min
+[90/600] cornell frame 89 2.1 s GPU, elapsed 0.4 min, eta 2.5 min
+[91/600] cornell frame 90 2.1 s GPU, elapsed 0.5 min, eta 2.7 min
+[92/600] cornell frame 91 2.2 s GPU, elapsed 0.5 min, eta 2.9 min
+[93/600] cornell frame 92 2.2 s GPU, elapsed 0.6 min, eta 3.1 min
+[94/600] cornell frame 93 2.2 s GPU, elapsed 0.6 min, eta 3.3 min
+[95/600] cornell frame 94 2.2 s GPU, elapsed 0.6 min, eta 3.4 min
+[96/600] cornell frame 95 2.3 s GPU, elapsed 0.7 min, eta 3.6 min
+[97/600] cornell frame 96 2.3 s GPU, elapsed 0.7 min, eta 3.8 min
+[98/600] cornell frame 97 2.3 s GPU, elapsed 0.8 min, eta 3.9 min
+[99/600] cornell frame 98 2.3 s GPU, elapsed 0.8 min, eta 4.1 min
+[100/600] cornell frame 99 2.3 s GPU, elapsed 0.9 min, eta 4.3 min
+[101/600] cornell frame 100 2.3 s GPU, elapsed 0.9 min, eta 4.4 min
+[102/600] cornell frame 101 2.3 s GPU, elapsed 0.9 min, eta 4.6 min
+[103/600] cornell frame 102 2.3 s GPU, elapsed 1.0 min, eta 4.7 min
+[104/600] cornell frame 103 2.3 s GPU, elapsed 1.0 min, eta 4.8 min
+[105/600] cornell frame 104 2.3 s GPU, elapsed 1.1 min, eta 5.0 min
+[106/600] cornell frame 105 2.3 s GPU, elapsed 1.1 min, eta 5.1 min
+[107/600] cornell frame 106 2.3 s GPU, elapsed 1.1 min, eta 5.2 min
+[108/600] cornell frame 107 2.3 s GPU, elapsed 1.2 min, eta 5.4 min
+[109/600] cornell frame 108 2.3 s GPU, elapsed 1.2 min, eta 5.5 min
+[110/600] cornell frame 109 2.3 s GPU, elapsed 1.3 min, eta 5.6 min
+[111/600] cornell frame 110 2.3 s GPU, elapsed 1.3 min, eta 5.7 min
+[112/600] cornell frame 111 2.3 s GPU, elapsed 1.3 min, eta 5.8 min
+[113/600] cornell frame 112 2.3 s GPU, elapsed 1.4 min, eta 6.0 min
+[114/600] cornell frame 113 2.3 s GPU, elapsed 1.4 min, eta 6.1 min
+[115/600] cornell frame 114 2.3 s GPU, elapsed 1.5 min, eta 6.2 min
+[116/600] cornell frame 115 2.3 s GPU, elapsed 1.5 min, eta 6.3 min
+[117/600] cornell frame 116 2.3 s GPU, elapsed 1.5 min, eta 6.4 min
+[118/600] cornell frame 117 2.2 s GPU, elapsed 1.6 min, eta 6.5 min
+[119/600] cornell frame 118 2.3 s GPU, elapsed 1.6 min, eta 6.6 min
+[120/600] cornell frame 119 2.2 s GPU, elapsed 1.7 min, eta 6.7 min
+[121/600] mirror_glass frame 0 0.8 s GPU, elapsed 1.7 min, eta 6.7 min
+[122/600] mirror_glass frame 1 0.9 s GPU, elapsed 1.7 min, eta 6.7 min
+[123/600] mirror_glass frame 2 0.8 s GPU, elapsed 1.7 min, eta 6.7 min
+[124/600] mirror_glass frame 3 0.8 s GPU, elapsed 1.7 min, eta 6.7 min
+[125/600] mirror_glass frame 4 0.9 s GPU, elapsed 1.8 min, eta 6.7 min
+[126/600] mirror_glass frame 5 0.9 s GPU, elapsed 1.8 min, eta 6.6 min
+[127/600] mirror_glass frame 6 0.9 s GPU, elapsed 1.8 min, eta 6.6 min
+[128/600] mirror_glass frame 7 0.9 s GPU, elapsed 1.8 min, eta 6.6 min
+[129/600] mirror_glass frame 8 0.9 s GPU, elapsed 1.8 min, eta 6.6 min
+[130/600] mirror_glass frame 9 0.9 s GPU, elapsed 1.8 min, eta 6.6 min
+[131/600] mirror_glass frame 10 0.9 s GPU, elapsed 1.9 min, eta 6.6 min
+[132/600] mirror_glass frame 11 0.9 s GPU, elapsed 1.9 min, eta 6.6 min
+[133/600] mirror_glass frame 12 1.0 s GPU, elapsed 1.9 min, eta 6.6 min
+[134/600] mirror_glass frame 13 0.9 s GPU, elapsed 1.9 min, eta 6.6 min
+[135/600] mirror_glass frame 14 0.9 s GPU, elapsed 1.9 min, eta 6.6 min
+[136/600] mirror_glass frame 15 0.9 s GPU, elapsed 1.9 min, eta 6.6 min
+[137/600] mirror_glass frame 16 0.9 s GPU, elapsed 2.0 min, eta 6.6 min
+[138/600] mirror_glass frame 17 0.9 s GPU, elapsed 2.0 min, eta 6.6 min
+[139/600] mirror_glass frame 18 0.9 s GPU, elapsed 2.0 min, eta 6.6 min
+[140/600] mirror_glass frame 19 0.9 s GPU, elapsed 2.0 min, eta 6.6 min
+[141/600] mirror_glass frame 20 1.0 s GPU, elapsed 2.0 min, eta 6.6 min
+[142/600] mirror_glass frame 21 0.9 s GPU, elapsed 2.0 min, eta 6.6 min
+[143/600] mirror_glass frame 22 0.9 s GPU, elapsed 2.1 min, eta 6.6 min
+[144/600] mirror_glass frame 23 1.0 s GPU, elapsed 2.1 min, eta 6.6 min
+[145/600] mirror_glass frame 24 0.9 s GPU, elapsed 2.1 min, eta 6.6 min
+[146/600] mirror_glass frame 25 1.0 s GPU, elapsed 2.1 min, eta 6.6 min
+[147/600] mirror_glass frame 26 1.0 s GPU, elapsed 2.1 min, eta 6.6 min
+[148/600] mirror_glass frame 27 1.0 s GPU, elapsed 2.2 min, eta 6.6 min
+[149/600] mirror_glass frame 28 1.0 s GPU, elapsed 2.2 min, eta 6.6 min
+[150/600] mirror_glass frame 29 1.0 s GPU, elapsed 2.2 min, eta 6.6 min
+[151/600] mirror_glass frame 30 1.0 s GPU, elapsed 2.2 min, eta 6.6 min
+[152/600] mirror_glass frame 31 1.0 s GPU, elapsed 2.3 min, eta 6.6 min
+[153/600] mirror_glass frame 32 1.0 s GPU, elapsed 2.3 min, eta 6.6 min
+[154/600] mirror_glass frame 33 1.0 s GPU, elapsed 2.3 min, eta 6.6 min
+[155/600] mirror_glass frame 34 1.0 s GPU, elapsed 2.3 min, eta 6.6 min
+[156/600] mirror_glass frame 35 1.0 s GPU, elapsed 2.3 min, eta 6.6 min
+[157/600] mirror_glass frame 36 1.0 s GPU, elapsed 2.3 min, eta 6.6 min
+[158/600] mirror_glass frame 37 1.0 s GPU, elapsed 2.4 min, eta 6.6 min
+[159/600] mirror_glass frame 38 1.0 s GPU, elapsed 2.4 min, eta 6.6 min
+[160/600] mirror_glass frame 39 1.0 s GPU, elapsed 2.4 min, eta 6.6 min
+[161/600] mirror_glass frame 40 1.0 s GPU, elapsed 2.4 min, eta 6.6 min
+[162/600] mirror_glass frame 41 1.0 s GPU, elapsed 2.5 min, eta 6.6 min
+[163/600] mirror_glass frame 42 1.0 s GPU, elapsed 2.5 min, eta 6.6 min
+[164/600] mirror_glass frame 43 1.0 s GPU, elapsed 2.5 min, eta 6.6 min
+[165/600] mirror_glass frame 44 1.1 s GPU, elapsed 2.5 min, eta 6.6 min
+[166/600] mirror_glass frame 45 1.0 s GPU, elapsed 2.5 min, eta 6.6 min
+[167/600] mirror_glass frame 46 1.0 s GPU, elapsed 2.5 min, eta 6.6 min
+[168/600] mirror_glass frame 47 1.1 s GPU, elapsed 2.6 min, eta 6.6 min
+[169/600] mirror_glass frame 48 1.1 s GPU, elapsed 2.6 min, eta 6.6 min
+[170/600] mirror_glass frame 49 1.1 s GPU, elapsed 2.6 min, eta 6.6 min
+[171/600] mirror_glass frame 50 1.1 s GPU, elapsed 2.6 min, eta 6.6 min
+[172/600] mirror_glass frame 51 1.1 s GPU, elapsed 2.7 min, eta 6.6 min
+[173/600] mirror_glass frame 52 1.1 s GPU, elapsed 2.7 min, eta 6.6 min
+[174/600] mirror_glass frame 53 1.1 s GPU, elapsed 2.7 min, eta 6.6 min
+[175/600] mirror_glass frame 54 1.1 s GPU, elapsed 2.7 min, eta 6.6 min
+[176/600] mirror_glass frame 55 1.1 s GPU, elapsed 2.7 min, eta 6.6 min
+[177/600] mirror_glass frame 56 1.1 s GPU, elapsed 2.8 min, eta 6.6 min
+[178/600] mirror_glass frame 57 1.1 s GPU, elapsed 2.8 min, eta 6.6 min
+[179/600] mirror_glass frame 58 1.1 s GPU, elapsed 2.8 min, eta 6.6 min
+[180/600] mirror_glass frame 59 1.1 s GPU, elapsed 2.8 min, eta 6.6 min
+[181/600] mirror_glass frame 60 1.1 s GPU, elapsed 2.8 min, eta 6.6 min
+[182/600] mirror_glass frame 61 1.1 s GPU, elapsed 2.9 min, eta 6.6 min
+[183/600] mirror_glass frame 62 1.1 s GPU, elapsed 2.9 min, eta 6.6 min
+[184/600] mirror_glass frame 63 1.1 s GPU, elapsed 2.9 min, eta 6.6 min
+[185/600] mirror_glass frame 64 1.1 s GPU, elapsed 2.9 min, eta 6.6 min
+[186/600] mirror_glass frame 65 1.1 s GPU, elapsed 2.9 min, eta 6.6 min
+[187/600] mirror_glass frame 66 1.1 s GPU, elapsed 3.0 min, eta 6.6 min
+[188/600] mirror_glass frame 67 1.1 s GPU, elapsed 3.0 min, eta 6.6 min
+[189/600] mirror_glass frame 68 1.1 s GPU, elapsed 3.0 min, eta 6.6 min
+[190/600] mirror_glass frame 69 1.1 s GPU, elapsed 3.0 min, eta 6.5 min
+[191/600] mirror_glass frame 70 1.1 s GPU, elapsed 3.1 min, eta 6.5 min
+[192/600] mirror_glass frame 71 1.1 s GPU, elapsed 3.1 min, eta 6.5 min
+[193/600] mirror_glass frame 72 1.1 s GPU, elapsed 3.1 min, eta 6.5 min
+[194/600] mirror_glass frame 73 1.1 s GPU, elapsed 3.1 min, eta 6.5 min
+[195/600] mirror_glass frame 74 1.1 s GPU, elapsed 3.1 min, eta 6.5 min
+[196/600] mirror_glass frame 75 1.1 s GPU, elapsed 3.2 min, eta 6.5 min
+[197/600] mirror_glass frame 76 1.1 s GPU, elapsed 3.2 min, eta 6.5 min
+[198/600] mirror_glass frame 77 1.1 s GPU, elapsed 3.2 min, eta 6.5 min
+[199/600] mirror_glass frame 78 1.1 s GPU, elapsed 3.2 min, eta 6.5 min
+[200/600] mirror_glass frame 79 1.1 s GPU, elapsed 3.2 min, eta 6.5 min
+[201/600] mirror_glass frame 80 1.1 s GPU, elapsed 3.3 min, eta 6.5 min
+[202/600] mirror_glass frame 81 1.1 s GPU, elapsed 3.3 min, eta 6.5 min
+[203/600] mirror_glass frame 82 1.1 s GPU, elapsed 3.3 min, eta 6.5 min
+[204/600] mirror_glass frame 83 1.1 s GPU, elapsed 3.3 min, eta 6.5 min
+[205/600] mirror_glass frame 84 1.1 s GPU, elapsed 3.3 min, eta 6.5 min
+[206/600] mirror_glass frame 85 1.1 s GPU, elapsed 3.4 min, eta 6.4 min
+[207/600] mirror_glass frame 86 1.1 s GPU, elapsed 3.4 min, eta 6.4 min
+[208/600] mirror_glass frame 87 1.1 s GPU, elapsed 3.4 min, eta 6.4 min
+[209/600] mirror_glass frame 88 1.1 s GPU, elapsed 3.4 min, eta 6.4 min
+[210/600] mirror_glass frame 89 1.1 s GPU, elapsed 3.5 min, eta 6.4 min
+[211/600] mirror_glass frame 90 1.1 s GPU, elapsed 3.5 min, eta 6.4 min
+[212/600] mirror_glass frame 91 1.1 s GPU, elapsed 3.5 min, eta 6.4 min
+[213/600] mirror_glass frame 92 1.1 s GPU, elapsed 3.5 min, eta 6.4 min
+[214/600] mirror_glass frame 93 1.1 s GPU, elapsed 3.5 min, eta 6.4 min
+[215/600] mirror_glass frame 94 1.2 s GPU, elapsed 3.6 min, eta 6.4 min
+[216/600] mirror_glass frame 95 1.1 s GPU, elapsed 3.6 min, eta 6.4 min
+[217/600] mirror_glass frame 96 1.1 s GPU, elapsed 3.6 min, eta 6.4 min
+[218/600] mirror_glass frame 97 1.1 s GPU, elapsed 3.6 min, eta 6.3 min
+[219/600] mirror_glass frame 98 1.1 s GPU, elapsed 3.6 min, eta 6.3 min
+[220/600] mirror_glass frame 99 1.1 s GPU, elapsed 3.7 min, eta 6.3 min
+[221/600] mirror_glass frame 100 1.1 s GPU, elapsed 3.7 min, eta 6.3 min
+[222/600] mirror_glass frame 101 1.1 s GPU, elapsed 3.7 min, eta 6.3 min
+[223/600] mirror_glass frame 102 1.1 s GPU, elapsed 3.7 min, eta 6.3 min
+[224/600] mirror_glass frame 103 1.1 s GPU, elapsed 3.8 min, eta 6.3 min
+[225/600] mirror_glass frame 104 1.1 s GPU, elapsed 3.8 min, eta 6.3 min
+[226/600] mirror_glass frame 105 1.1 s GPU, elapsed 3.8 min, eta 6.3 min
+[227/600] mirror_glass frame 106 1.1 s GPU, elapsed 3.8 min, eta 6.3 min
+[228/600] mirror_glass frame 107 1.1 s GPU, elapsed 3.8 min, eta 6.3 min
+[229/600] mirror_glass frame 108 1.1 s GPU, elapsed 3.9 min, eta 6.3 min
+[230/600] mirror_glass frame 109 1.1 s GPU, elapsed 3.9 min, eta 6.2 min
+[231/600] mirror_glass frame 110 1.1 s GPU, elapsed 3.9 min, eta 6.2 min
+[232/600] mirror_glass frame 111 1.1 s GPU, elapsed 3.9 min, eta 6.2 min
+[233/600] mirror_glass frame 112 1.1 s GPU, elapsed 3.9 min, eta 6.2 min
+[234/600] mirror_glass frame 113 1.1 s GPU, elapsed 4.0 min, eta 6.2 min
+[235/600] mirror_glass frame 114 1.1 s GPU, elapsed 4.0 min, eta 6.2 min
+[236/600] mirror_glass frame 115 1.1 s GPU, elapsed 4.0 min, eta 6.2 min
+[237/600] mirror_glass frame 116 1.1 s GPU, elapsed 4.0 min, eta 6.2 min
+[238/600] mirror_glass frame 117 1.2 s GPU, elapsed 4.1 min, eta 6.2 min
+[239/600] mirror_glass frame 118 1.3 s GPU, elapsed 4.1 min, eta 6.2 min
+[240/600] mirror_glass frame 119 1.4 s GPU, elapsed 4.1 min, eta 6.2 min
+[241/600] studio frame 0 1.9 s GPU, elapsed 4.1 min, eta 6.2 min
+[242/600] studio frame 1 1.7 s GPU, elapsed 4.2 min, eta 6.2 min
+[243/600] studio frame 2 1.7 s GPU, elapsed 4.2 min, eta 6.2 min
+[244/600] studio frame 3 1.7 s GPU, elapsed 4.2 min, eta 6.2 min
+[245/600] studio frame 4 1.7 s GPU, elapsed 4.3 min, eta 6.2 min
+[246/600] studio frame 5 1.6 s GPU, elapsed 4.3 min, eta 6.2 min
+[247/600] studio frame 6 1.7 s GPU, elapsed 4.3 min, eta 6.2 min
+[248/600] studio frame 7 1.6 s GPU, elapsed 4.4 min, eta 6.2 min
+[249/600] studio frame 8 1.7 s GPU, elapsed 4.4 min, eta 6.2 min
+[250/600] studio frame 9 1.7 s GPU, elapsed 4.4 min, eta 6.2 min
+[251/600] studio frame 10 1.7 s GPU, elapsed 4.4 min, eta 6.2 min
+[252/600] studio frame 11 1.6 s GPU, elapsed 4.5 min, eta 6.2 min
+[253/600] studio frame 12 1.7 s GPU, elapsed 4.5 min, eta 6.2 min
+[254/600] studio frame 13 1.6 s GPU, elapsed 4.5 min, eta 6.2 min
+[255/600] studio frame 14 1.7 s GPU, elapsed 4.6 min, eta 6.2 min
+[256/600] studio frame 15 1.7 s GPU, elapsed 4.6 min, eta 6.2 min
+[257/600] studio frame 16 1.7 s GPU, elapsed 4.6 min, eta 6.2 min
+[258/600] studio frame 17 1.7 s GPU, elapsed 4.7 min, eta 6.2 min
+[259/600] studio frame 18 1.7 s GPU, elapsed 4.7 min, eta 6.2 min
+[260/600] studio frame 19 1.7 s GPU, elapsed 4.7 min, eta 6.2 min
+[261/600] studio frame 20 1.6 s GPU, elapsed 4.8 min, eta 6.2 min
+[262/600] studio frame 21 1.7 s GPU, elapsed 4.8 min, eta 6.2 min
+[263/600] studio frame 22 1.7 s GPU, elapsed 4.8 min, eta 6.2 min
+[264/600] studio frame 23 1.7 s GPU, elapsed 4.9 min, eta 6.2 min
+[265/600] studio frame 24 1.7 s GPU, elapsed 4.9 min, eta 6.2 min
+[266/600] studio frame 25 1.7 s GPU, elapsed 4.9 min, eta 6.2 min
+[267/600] studio frame 26 1.7 s GPU, elapsed 5.0 min, eta 6.2 min
+[268/600] studio frame 27 1.7 s GPU, elapsed 5.0 min, eta 6.2 min
+[269/600] studio frame 28 1.7 s GPU, elapsed 5.0 min, eta 6.2 min
+[270/600] studio frame 29 1.7 s GPU, elapsed 5.0 min, eta 6.2 min
+[271/600] studio frame 30 1.7 s GPU, elapsed 5.1 min, eta 6.2 min
+[272/600] studio frame 31 1.7 s GPU, elapsed 5.1 min, eta 6.2 min
+[273/600] studio frame 32 1.7 s GPU, elapsed 5.1 min, eta 6.2 min
+[274/600] studio frame 33 1.7 s GPU, elapsed 5.2 min, eta 6.2 min
+[275/600] studio frame 34 1.7 s GPU, elapsed 5.2 min, eta 6.2 min
+[276/600] studio frame 35 1.7 s GPU, elapsed 5.2 min, eta 6.2 min
+[277/600] studio frame 36 1.7 s GPU, elapsed 5.3 min, eta 6.1 min
+[278/600] studio frame 37 1.7 s GPU, elapsed 5.3 min, eta 6.1 min
+[279/600] studio frame 38 1.7 s GPU, elapsed 5.3 min, eta 6.1 min
+[280/600] studio frame 39 1.7 s GPU, elapsed 5.4 min, eta 6.1 min
+[281/600] studio frame 40 1.7 s GPU, elapsed 5.4 min, eta 6.1 min
+[282/600] studio frame 41 1.7 s GPU, elapsed 5.4 min, eta 6.1 min
+[283/600] studio frame 42 1.7 s GPU, elapsed 5.5 min, eta 6.1 min
+[284/600] studio frame 43 1.7 s GPU, elapsed 5.5 min, eta 6.1 min
+[285/600] studio frame 44 1.7 s GPU, elapsed 5.5 min, eta 6.1 min
+[286/600] studio frame 45 1.7 s GPU, elapsed 5.5 min, eta 6.1 min
+[287/600] studio frame 46 1.7 s GPU, elapsed 5.6 min, eta 6.1 min
+[288/600] studio frame 47 1.7 s GPU, elapsed 5.6 min, eta 6.1 min
+[289/600] studio frame 48 1.7 s GPU, elapsed 5.6 min, eta 6.1 min
+[290/600] studio frame 49 1.7 s GPU, elapsed 5.7 min, eta 6.1 min
+[291/600] studio frame 50 1.7 s GPU, elapsed 5.7 min, eta 6.1 min
+[292/600] studio frame 51 1.7 s GPU, elapsed 5.7 min, eta 6.0 min
+[293/600] studio frame 52 1.7 s GPU, elapsed 5.8 min, eta 6.0 min
+[294/600] studio frame 53 1.7 s GPU, elapsed 5.8 min, eta 6.0 min
+[295/600] studio frame 54 1.7 s GPU, elapsed 5.8 min, eta 6.0 min
+[296/600] studio frame 55 1.7 s GPU, elapsed 5.9 min, eta 6.0 min
+[297/600] studio frame 56 1.7 s GPU, elapsed 5.9 min, eta 6.0 min
+[298/600] studio frame 57 1.7 s GPU, elapsed 5.9 min, eta 6.0 min
+[299/600] studio frame 58 1.7 s GPU, elapsed 6.0 min, eta 6.0 min
+[300/600] studio frame 59 1.7 s GPU, elapsed 6.0 min, eta 6.0 min
+[301/600] studio frame 60 1.7 s GPU, elapsed 6.0 min, eta 6.0 min
+[302/600] studio frame 61 1.8 s GPU, elapsed 6.1 min, eta 6.0 min
+[303/600] studio frame 62 1.7 s GPU, elapsed 6.1 min, eta 6.0 min
+[304/600] studio frame 63 1.7 s GPU, elapsed 6.1 min, eta 6.0 min
+[305/600] studio frame 64 1.7 s GPU, elapsed 6.2 min, eta 6.0 min
+[306/600] studio frame 65 1.7 s GPU, elapsed 6.2 min, eta 5.9 min
+[307/600] studio frame 66 1.7 s GPU, elapsed 6.2 min, eta 5.9 min
+[308/600] studio frame 67 1.7 s GPU, elapsed 6.2 min, eta 5.9 min
+[309/600] studio frame 68 1.7 s GPU, elapsed 6.3 min, eta 5.9 min
+[310/600] studio frame 69 1.8 s GPU, elapsed 6.3 min, eta 5.9 min
+[311/600] studio frame 70 1.7 s GPU, elapsed 6.3 min, eta 5.9 min
+[312/600] studio frame 71 1.7 s GPU, elapsed 6.4 min, eta 5.9 min
+[313/600] studio frame 72 1.7 s GPU, elapsed 6.4 min, eta 5.9 min
+[314/600] studio frame 73 1.7 s GPU, elapsed 6.4 min, eta 5.9 min
+[315/600] studio frame 74 1.8 s GPU, elapsed 6.5 min, eta 5.9 min
+[316/600] studio frame 75 1.7 s GPU, elapsed 6.5 min, eta 5.9 min
+[317/600] studio frame 76 1.7 s GPU, elapsed 6.5 min, eta 5.8 min
+[318/600] studio frame 77 1.8 s GPU, elapsed 6.6 min, eta 5.8 min
+[319/600] studio frame 78 1.8 s GPU, elapsed 6.6 min, eta 5.8 min
+[320/600] studio frame 79 1.7 s GPU, elapsed 6.6 min, eta 5.8 min
+[321/600] studio frame 80 1.7 s GPU, elapsed 6.7 min, eta 5.8 min
+[322/600] studio frame 81 1.7 s GPU, elapsed 6.7 min, eta 5.8 min
+[323/600] studio frame 82 1.7 s GPU, elapsed 6.7 min, eta 5.8 min
+[324/600] studio frame 83 1.7 s GPU, elapsed 6.8 min, eta 5.8 min
+[325/600] studio frame 84 1.7 s GPU, elapsed 6.8 min, eta 5.8 min
+[326/600] studio frame 85 1.7 s GPU, elapsed 6.8 min, eta 5.7 min
+[327/600] studio frame 86 1.7 s GPU, elapsed 6.9 min, eta 5.7 min
+[328/600] studio frame 87 1.7 s GPU, elapsed 6.9 min, eta 5.7 min
+[329/600] studio frame 88 1.7 s GPU, elapsed 6.9 min, eta 5.7 min
+[330/600] studio frame 89 1.7 s GPU, elapsed 7.0 min, eta 5.7 min
+[331/600] studio frame 90 1.7 s GPU, elapsed 7.0 min, eta 5.7 min
+[332/600] studio frame 91 1.7 s GPU, elapsed 7.0 min, eta 5.7 min
+[333/600] studio frame 92 1.7 s GPU, elapsed 7.1 min, eta 5.7 min
+[334/600] studio frame 93 1.8 s GPU, elapsed 7.1 min, eta 5.7 min
+[335/600] studio frame 94 1.7 s GPU, elapsed 7.1 min, eta 5.6 min
+[336/600] studio frame 95 1.8 s GPU, elapsed 7.2 min, eta 5.6 min
+[337/600] studio frame 96 1.7 s GPU, elapsed 7.2 min, eta 5.6 min
+[338/600] studio frame 97 1.7 s GPU, elapsed 7.2 min, eta 5.6 min
+[339/600] studio frame 98 1.7 s GPU, elapsed 7.3 min, eta 5.6 min
+[340/600] studio frame 99 1.7 s GPU, elapsed 7.3 min, eta 5.6 min
+[341/600] studio frame 100 1.7 s GPU, elapsed 7.3 min, eta 5.6 min
+[342/600] studio frame 101 1.7 s GPU, elapsed 7.4 min, eta 5.6 min
+[343/600] studio frame 102 1.7 s GPU, elapsed 7.4 min, eta 5.5 min
+[344/600] studio frame 103 1.7 s GPU, elapsed 7.4 min, eta 5.5 min
+[345/600] studio frame 104 1.7 s GPU, elapsed 7.5 min, eta 5.5 min
+[346/600] studio frame 105 1.7 s GPU, elapsed 7.5 min, eta 5.5 min
+[347/600] studio frame 106 1.7 s GPU, elapsed 7.5 min, eta 5.5 min
+[348/600] studio frame 107 1.7 s GPU, elapsed 7.6 min, eta 5.5 min
+[349/600] studio frame 108 1.7 s GPU, elapsed 7.6 min, eta 5.5 min
+[350/600] studio frame 109 1.7 s GPU, elapsed 7.6 min, eta 5.4 min
+[351/600] studio frame 110 1.7 s GPU, elapsed 7.7 min, eta 5.4 min
+[352/600] studio frame 111 1.7 s GPU, elapsed 7.7 min, eta 5.4 min
+[353/600] studio frame 112 1.7 s GPU, elapsed 7.7 min, eta 5.4 min
+[354/600] studio frame 113 1.7 s GPU, elapsed 7.7 min, eta 5.4 min
+[355/600] studio frame 114 1.7 s GPU, elapsed 7.8 min, eta 5.4 min
+[356/600] studio frame 115 1.7 s GPU, elapsed 7.8 min, eta 5.3 min
+[357/600] studio frame 116 1.7 s GPU, elapsed 7.8 min, eta 5.3 min
+[358/600] studio frame 117 1.7 s GPU, elapsed 7.9 min, eta 5.3 min
+[359/600] studio frame 118 1.6 s GPU, elapsed 7.9 min, eta 5.3 min
+[360/600] studio frame 119 1.7 s GPU, elapsed 7.9 min, eta 5.3 min
+[361/600] mesh_cluster frame 0 3.7 s GPU, elapsed 8.0 min, eta 5.3 min
+[362/600] mesh_cluster frame 1 3.8 s GPU, elapsed 8.1 min, eta 5.3 min
+[363/600] mesh_cluster frame 2 3.7 s GPU, elapsed 8.1 min, eta 5.3 min
+[364/600] mesh_cluster frame 3 3.8 s GPU, elapsed 8.2 min, eta 5.3 min
+[365/600] mesh_cluster frame 4 3.7 s GPU, elapsed 8.3 min, eta 5.3 min
+[366/600] mesh_cluster frame 5 3.7 s GPU, elapsed 8.3 min, eta 5.3 min
+[367/600] mesh_cluster frame 6 3.7 s GPU, elapsed 8.4 min, eta 5.3 min
+[368/600] mesh_cluster frame 7 3.8 s GPU, elapsed 8.5 min, eta 5.3 min
+[369/600] mesh_cluster frame 8 3.8 s GPU, elapsed 8.5 min, eta 5.3 min
+[370/600] mesh_cluster frame 9 3.8 s GPU, elapsed 8.6 min, eta 5.3 min
+[371/600] mesh_cluster frame 10 3.8 s GPU, elapsed 8.7 min, eta 5.3 min
+[372/600] mesh_cluster frame 11 3.8 s GPU, elapsed 8.7 min, eta 5.3 min
+[373/600] mesh_cluster frame 12 3.9 s GPU, elapsed 8.8 min, eta 5.4 min
+[374/600] mesh_cluster frame 13 3.9 s GPU, elapsed 8.9 min, eta 5.4 min
+[375/600] mesh_cluster frame 14 3.9 s GPU, elapsed 8.9 min, eta 5.4 min
+[376/600] mesh_cluster frame 15 3.8 s GPU, elapsed 9.0 min, eta 5.4 min
+[377/600] mesh_cluster frame 16 3.9 s GPU, elapsed 9.1 min, eta 5.4 min
+[378/600] mesh_cluster frame 17 3.9 s GPU, elapsed 9.1 min, eta 5.4 min
+[379/600] mesh_cluster frame 18 3.8 s GPU, elapsed 9.2 min, eta 5.4 min
+[380/600] mesh_cluster frame 19 3.9 s GPU, elapsed 9.3 min, eta 5.4 min
+[381/600] mesh_cluster frame 20 3.8 s GPU, elapsed 9.3 min, eta 5.4 min
+[382/600] mesh_cluster frame 21 3.9 s GPU, elapsed 9.4 min, eta 5.4 min
+[383/600] mesh_cluster frame 22 3.9 s GPU, elapsed 9.5 min, eta 5.4 min
+[384/600] mesh_cluster frame 23 3.9 s GPU, elapsed 9.5 min, eta 5.4 min
+[385/600] mesh_cluster frame 24 4.0 s GPU, elapsed 9.6 min, eta 5.4 min
+[386/600] mesh_cluster frame 25 3.9 s GPU, elapsed 9.7 min, eta 5.4 min
+[387/600] mesh_cluster frame 26 4.0 s GPU, elapsed 9.7 min, eta 5.4 min
+[388/600] mesh_cluster frame 27 4.0 s GPU, elapsed 9.8 min, eta 5.4 min
+[389/600] mesh_cluster frame 28 4.1 s GPU, elapsed 9.9 min, eta 5.4 min
+[390/600] mesh_cluster frame 29 4.0 s GPU, elapsed 10.0 min, eta 5.4 min
+[391/600] mesh_cluster frame 30 3.9 s GPU, elapsed 10.0 min, eta 5.4 min
+[392/600] mesh_cluster frame 31 4.0 s GPU, elapsed 10.1 min, eta 5.4 min
+[393/600] mesh_cluster frame 32 4.0 s GPU, elapsed 10.2 min, eta 5.4 min
+[394/600] mesh_cluster frame 33 4.0 s GPU, elapsed 10.2 min, eta 5.4 min
+[395/600] mesh_cluster frame 34 4.9 s GPU, elapsed 10.3 min, eta 5.4 min
+[396/600] mesh_cluster frame 35 4.3 s GPU, elapsed 10.4 min, eta 5.4 min
+[397/600] mesh_cluster frame 36 4.1 s GPU, elapsed 10.5 min, eta 5.4 min
+[398/600] mesh_cluster frame 37 4.1 s GPU, elapsed 10.5 min, eta 5.3 min
+[399/600] mesh_cluster frame 38 4.0 s GPU, elapsed 10.6 min, eta 5.3 min
+[400/600] mesh_cluster frame 39 4.0 s GPU, elapsed 10.7 min, eta 5.3 min
+[401/600] mesh_cluster frame 40 4.0 s GPU, elapsed 10.8 min, eta 5.3 min
+[402/600] mesh_cluster frame 41 4.0 s GPU, elapsed 10.8 min, eta 5.3 min
+[403/600] mesh_cluster frame 42 3.9 s GPU, elapsed 10.9 min, eta 5.3 min
+[404/600] mesh_cluster frame 43 4.0 s GPU, elapsed 11.0 min, eta 5.3 min
+[405/600] mesh_cluster frame 44 4.0 s GPU, elapsed 11.0 min, eta 5.3 min
+[406/600] mesh_cluster frame 45 4.0 s GPU, elapsed 11.1 min, eta 5.3 min
+[407/600] mesh_cluster frame 46 4.0 s GPU, elapsed 11.2 min, eta 5.3 min
+[408/600] mesh_cluster frame 47 4.0 s GPU, elapsed 11.2 min, eta 5.3 min
+[409/600] mesh_cluster frame 48 4.0 s GPU, elapsed 11.3 min, eta 5.3 min
+[410/600] mesh_cluster frame 49 4.0 s GPU, elapsed 11.4 min, eta 5.3 min
+[411/600] mesh_cluster frame 50 4.0 s GPU, elapsed 11.5 min, eta 5.3 min
+[412/600] mesh_cluster frame 51 4.0 s GPU, elapsed 11.5 min, eta 5.3 min
+[413/600] mesh_cluster frame 52 4.0 s GPU, elapsed 11.6 min, eta 5.2 min
+[414/600] mesh_cluster frame 53 4.0 s GPU, elapsed 11.7 min, eta 5.2 min
+[415/600] mesh_cluster frame 54 4.0 s GPU, elapsed 11.7 min, eta 5.2 min
+[416/600] mesh_cluster frame 55 4.0 s GPU, elapsed 11.8 min, eta 5.2 min
+[417/600] mesh_cluster frame 56 4.1 s GPU, elapsed 11.9 min, eta 5.2 min
+[418/600] mesh_cluster frame 57 4.0 s GPU, elapsed 11.9 min, eta 5.2 min
+[419/600] mesh_cluster frame 58 4.1 s GPU, elapsed 12.0 min, eta 5.2 min
+[420/600] mesh_cluster frame 59 4.1 s GPU, elapsed 12.1 min, eta 5.2 min
+[421/600] mesh_cluster frame 60 4.0 s GPU, elapsed 12.2 min, eta 5.2 min
+[422/600] mesh_cluster frame 61 4.1 s GPU, elapsed 12.2 min, eta 5.2 min
+[423/600] mesh_cluster frame 62 4.0 s GPU, elapsed 12.3 min, eta 5.1 min
+[424/600] mesh_cluster frame 63 4.0 s GPU, elapsed 12.4 min, eta 5.1 min
+[425/600] mesh_cluster frame 64 4.0 s GPU, elapsed 12.4 min, eta 5.1 min
+[426/600] mesh_cluster frame 65 4.1 s GPU, elapsed 12.5 min, eta 5.1 min
+[427/600] mesh_cluster frame 66 4.0 s GPU, elapsed 12.6 min, eta 5.1 min
+[428/600] mesh_cluster frame 67 4.0 s GPU, elapsed 12.6 min, eta 5.1 min
+[429/600] mesh_cluster frame 68 4.1 s GPU, elapsed 12.7 min, eta 5.1 min
+[430/600] mesh_cluster frame 69 4.1 s GPU, elapsed 12.8 min, eta 5.1 min
+[431/600] mesh_cluster frame 70 4.1 s GPU, elapsed 12.9 min, eta 5.0 min
+[432/600] mesh_cluster frame 71 4.0 s GPU, elapsed 12.9 min, eta 5.0 min
+[433/600] mesh_cluster frame 72 4.1 s GPU, elapsed 13.0 min, eta 5.0 min
+[434/600] mesh_cluster frame 73 4.0 s GPU, elapsed 13.1 min, eta 5.0 min
+[435/600] mesh_cluster frame 74 4.0 s GPU, elapsed 13.1 min, eta 5.0 min
+[436/600] mesh_cluster frame 75 4.0 s GPU, elapsed 13.2 min, eta 5.0 min
+[437/600] mesh_cluster frame 76 4.1 s GPU, elapsed 13.3 min, eta 5.0 min
+[438/600] mesh_cluster frame 77 4.1 s GPU, elapsed 13.3 min, eta 4.9 min
+[439/600] mesh_cluster frame 78 4.0 s GPU, elapsed 13.4 min, eta 4.9 min
+[440/600] mesh_cluster frame 79 4.1 s GPU, elapsed 13.5 min, eta 4.9 min
+[441/600] mesh_cluster frame 80 4.0 s GPU, elapsed 13.6 min, eta 4.9 min
+[442/600] mesh_cluster frame 81 4.0 s GPU, elapsed 13.6 min, eta 4.9 min
+[443/600] mesh_cluster frame 82 4.0 s GPU, elapsed 13.7 min, eta 4.9 min
+[444/600] mesh_cluster frame 83 4.0 s GPU, elapsed 13.8 min, eta 4.8 min
+[445/600] mesh_cluster frame 84 4.0 s GPU, elapsed 13.8 min, eta 4.8 min
+[446/600] mesh_cluster frame 85 4.0 s GPU, elapsed 13.9 min, eta 4.8 min
+[447/600] mesh_cluster frame 86 3.9 s GPU, elapsed 14.0 min, eta 4.8 min
+[448/600] mesh_cluster frame 87 3.9 s GPU, elapsed 14.0 min, eta 4.8 min
+[449/600] mesh_cluster frame 88 4.0 s GPU, elapsed 14.1 min, eta 4.7 min
+[450/600] mesh_cluster frame 89 4.0 s GPU, elapsed 14.2 min, eta 4.7 min
+[451/600] mesh_cluster frame 90 3.9 s GPU, elapsed 14.3 min, eta 4.7 min
+[452/600] mesh_cluster frame 91 3.9 s GPU, elapsed 14.3 min, eta 4.7 min
+[453/600] mesh_cluster frame 92 3.9 s GPU, elapsed 14.4 min, eta 4.7 min
+[454/600] mesh_cluster frame 93 3.9 s GPU, elapsed 14.5 min, eta 4.6 min
+[455/600] mesh_cluster frame 94 3.9 s GPU, elapsed 14.5 min, eta 4.6 min
+[456/600] mesh_cluster frame 95 4.0 s GPU, elapsed 14.6 min, eta 4.6 min
+[457/600] mesh_cluster frame 96 3.9 s GPU, elapsed 14.7 min, eta 4.6 min
+[458/600] mesh_cluster frame 97 3.9 s GPU, elapsed 14.7 min, eta 4.6 min
+[459/600] mesh_cluster frame 98 3.9 s GPU, elapsed 14.8 min, eta 4.5 min
+[460/600] mesh_cluster frame 99 3.9 s GPU, elapsed 14.9 min, eta 4.5 min
+[461/600] mesh_cluster frame 100 3.9 s GPU, elapsed 14.9 min, eta 4.5 min
+[462/600] mesh_cluster frame 101 3.9 s GPU, elapsed 15.0 min, eta 4.5 min
+[463/600] mesh_cluster frame 102 3.9 s GPU, elapsed 15.1 min, eta 4.5 min
+[464/600] mesh_cluster frame 103 3.9 s GPU, elapsed 15.1 min, eta 4.4 min
+[465/600] mesh_cluster frame 104 3.8 s GPU, elapsed 15.2 min, eta 4.4 min
+[466/600] mesh_cluster frame 105 3.9 s GPU, elapsed 15.3 min, eta 4.4 min
+[467/600] mesh_cluster frame 106 3.8 s GPU, elapsed 15.3 min, eta 4.4 min
+[468/600] mesh_cluster frame 107 3.8 s GPU, elapsed 15.4 min, eta 4.3 min
+[469/600] mesh_cluster frame 108 3.8 s GPU, elapsed 15.5 min, eta 4.3 min
+[470/600] mesh_cluster frame 109 3.7 s GPU, elapsed 15.5 min, eta 4.3 min
+[471/600] mesh_cluster frame 110 3.8 s GPU, elapsed 15.6 min, eta 4.3 min
+[472/600] mesh_cluster frame 111 3.7 s GPU, elapsed 15.7 min, eta 4.2 min
+[473/600] mesh_cluster frame 112 3.7 s GPU, elapsed 15.7 min, eta 4.2 min
+[474/600] mesh_cluster frame 113 3.7 s GPU, elapsed 15.8 min, eta 4.2 min
+[475/600] mesh_cluster frame 114 3.7 s GPU, elapsed 15.9 min, eta 4.2 min
+[476/600] mesh_cluster frame 115 3.8 s GPU, elapsed 15.9 min, eta 4.1 min
+[477/600] mesh_cluster frame 116 3.8 s GPU, elapsed 16.0 min, eta 4.1 min
+[478/600] mesh_cluster frame 117 3.8 s GPU, elapsed 16.1 min, eta 4.1 min
+[479/600] mesh_cluster frame 118 3.7 s GPU, elapsed 16.1 min, eta 4.1 min
+[480/600] mesh_cluster frame 119 3.7 s GPU, elapsed 16.2 min, eta 4.0 min
+[481/600] checker frame 0 0.9 s GPU, elapsed 16.2 min, eta 4.0 min
+[482/600] checker frame 1 0.9 s GPU, elapsed 16.2 min, eta 4.0 min
+[483/600] checker frame 2 0.9 s GPU, elapsed 16.2 min, eta 3.9 min
+[484/600] checker frame 3 0.9 s GPU, elapsed 16.2 min, eta 3.9 min
+[485/600] checker frame 4 0.9 s GPU, elapsed 16.3 min, eta 3.9 min
+[486/600] checker frame 5 0.9 s GPU, elapsed 16.3 min, eta 3.8 min
+[487/600] checker frame 6 0.9 s GPU, elapsed 16.3 min, eta 3.8 min
+[488/600] checker frame 7 0.9 s GPU, elapsed 16.3 min, eta 3.7 min
+[489/600] checker frame 8 0.9 s GPU, elapsed 16.3 min, eta 3.7 min
+[490/600] checker frame 9 0.9 s GPU, elapsed 16.4 min, eta 3.7 min
+[491/600] checker frame 10 0.9 s GPU, elapsed 16.4 min, eta 3.6 min
+[492/600] checker frame 11 0.9 s GPU, elapsed 16.4 min, eta 3.6 min
+[493/600] checker frame 12 0.9 s GPU, elapsed 16.4 min, eta 3.6 min
+[494/600] checker frame 13 0.9 s GPU, elapsed 16.4 min, eta 3.5 min
+[495/600] checker frame 14 1.3 s GPU, elapsed 16.4 min, eta 3.5 min
+[496/600] checker frame 15 0.9 s GPU, elapsed 16.5 min, eta 3.5 min
+[497/600] checker frame 16 0.9 s GPU, elapsed 16.5 min, eta 3.4 min
+[498/600] checker frame 17 1.0 s GPU, elapsed 16.5 min, eta 3.4 min
+[499/600] checker frame 18 0.9 s GPU, elapsed 16.5 min, eta 3.3 min
+[500/600] checker frame 19 0.9 s GPU, elapsed 16.5 min, eta 3.3 min
+[501/600] checker frame 20 1.0 s GPU, elapsed 16.6 min, eta 3.3 min
+[502/600] checker frame 21 1.0 s GPU, elapsed 16.6 min, eta 3.2 min
+[503/600] checker frame 22 1.0 s GPU, elapsed 16.6 min, eta 3.2 min
+[504/600] checker frame 23 1.0 s GPU, elapsed 16.6 min, eta 3.2 min
+[505/600] checker frame 24 1.0 s GPU, elapsed 16.6 min, eta 3.1 min
+[506/600] checker frame 25 1.0 s GPU, elapsed 16.7 min, eta 3.1 min
+[507/600] checker frame 26 1.0 s GPU, elapsed 16.7 min, eta 3.1 min
+[508/600] checker frame 27 1.0 s GPU, elapsed 16.7 min, eta 3.0 min
+[509/600] checker frame 28 1.0 s GPU, elapsed 16.7 min, eta 3.0 min
+[510/600] checker frame 29 1.0 s GPU, elapsed 16.7 min, eta 3.0 min
+[511/600] checker frame 30 1.0 s GPU, elapsed 16.8 min, eta 2.9 min
+[512/600] checker frame 31 1.0 s GPU, elapsed 16.8 min, eta 2.9 min
+[513/600] checker frame 32 1.0 s GPU, elapsed 16.8 min, eta 2.8 min
+[514/600] checker frame 33 1.0 s GPU, elapsed 16.8 min, eta 2.8 min
+[515/600] checker frame 34 1.0 s GPU, elapsed 16.8 min, eta 2.8 min
+[516/600] checker frame 35 1.0 s GPU, elapsed 16.9 min, eta 2.7 min
+[517/600] checker frame 36 1.0 s GPU, elapsed 16.9 min, eta 2.7 min
+[518/600] checker frame 37 1.0 s GPU, elapsed 16.9 min, eta 2.7 min
+[519/600] checker frame 38 1.0 s GPU, elapsed 16.9 min, eta 2.6 min
+[520/600] checker frame 39 1.0 s GPU, elapsed 16.9 min, eta 2.6 min
+[521/600] checker frame 40 1.0 s GPU, elapsed 17.0 min, eta 2.6 min
+[522/600] checker frame 41 1.0 s GPU, elapsed 17.0 min, eta 2.5 min
+[523/600] checker frame 42 1.0 s GPU, elapsed 17.0 min, eta 2.5 min
+[524/600] checker frame 43 1.0 s GPU, elapsed 17.0 min, eta 2.5 min
+[525/600] checker frame 44 1.0 s GPU, elapsed 17.0 min, eta 2.4 min
+[526/600] checker frame 45 1.0 s GPU, elapsed 17.1 min, eta 2.4 min
+[527/600] checker frame 46 1.0 s GPU, elapsed 17.1 min, eta 2.4 min
+[528/600] checker frame 47 1.0 s GPU, elapsed 17.1 min, eta 2.3 min
+[529/600] checker frame 48 1.0 s GPU, elapsed 17.1 min, eta 2.3 min
+[530/600] checker frame 49 1.0 s GPU, elapsed 17.1 min, eta 2.3 min
+[531/600] checker frame 50 1.0 s GPU, elapsed 17.2 min, eta 2.2 min
+[532/600] checker frame 51 1.0 s GPU, elapsed 17.2 min, eta 2.2 min
+[533/600] checker frame 52 1.0 s GPU, elapsed 17.2 min, eta 2.2 min
+[534/600] checker frame 53 1.0 s GPU, elapsed 17.2 min, eta 2.1 min
+[535/600] checker frame 54 1.1 s GPU, elapsed 17.2 min, eta 2.1 min
+[536/600] checker frame 55 1.1 s GPU, elapsed 17.3 min, eta 2.1 min
+[537/600] checker frame 56 1.1 s GPU, elapsed 17.3 min, eta 2.0 min
+[538/600] checker frame 57 1.0 s GPU, elapsed 17.3 min, eta 2.0 min
+[539/600] checker frame 58 1.1 s GPU, elapsed 17.3 min, eta 2.0 min
+[540/600] checker frame 59 1.0 s GPU, elapsed 17.3 min, eta 1.9 min
+[541/600] gallery frame 0 2.9 s GPU, elapsed 17.4 min, eta 1.9 min
+[542/600] gallery frame 1 2.9 s GPU, elapsed 17.4 min, eta 1.9 min
+[543/600] gallery frame 2 2.9 s GPU, elapsed 17.5 min, eta 1.8 min
+[544/600] gallery frame 3 2.9 s GPU, elapsed 17.6 min, eta 1.8 min
+[545/600] gallery frame 4 2.9 s GPU, elapsed 17.6 min, eta 1.8 min
+[546/600] gallery frame 5 2.9 s GPU, elapsed 17.7 min, eta 1.7 min
+[547/600] gallery frame 6 2.9 s GPU, elapsed 17.7 min, eta 1.7 min
+[548/600] gallery frame 7 2.9 s GPU, elapsed 17.8 min, eta 1.7 min
+[549/600] gallery frame 8 2.9 s GPU, elapsed 17.8 min, eta 1.7 min
+[550/600] gallery frame 9 2.8 s GPU, elapsed 17.9 min, eta 1.6 min
+[551/600] gallery frame 10 2.8 s GPU, elapsed 17.9 min, eta 1.6 min
+[552/600] gallery frame 11 2.9 s GPU, elapsed 18.0 min, eta 1.6 min
+[553/600] gallery frame 12 2.8 s GPU, elapsed 18.0 min, eta 1.5 min
+[554/600] gallery frame 13 2.9 s GPU, elapsed 18.1 min, eta 1.5 min
+[555/600] gallery frame 14 2.8 s GPU, elapsed 18.1 min, eta 1.5 min
+[556/600] gallery frame 15 2.8 s GPU, elapsed 18.2 min, eta 1.4 min
+[557/600] gallery frame 16 2.8 s GPU, elapsed 18.2 min, eta 1.4 min
+[558/600] gallery frame 17 2.9 s GPU, elapsed 18.3 min, eta 1.4 min
+[559/600] gallery frame 18 2.8 s GPU, elapsed 18.3 min, eta 1.3 min
+[560/600] gallery frame 19 2.8 s GPU, elapsed 18.4 min, eta 1.3 min
+[561/600] gallery frame 20 2.8 s GPU, elapsed 18.4 min, eta 1.3 min
+[562/600] gallery frame 21 2.8 s GPU, elapsed 18.5 min, eta 1.2 min
+[563/600] gallery frame 22 2.8 s GPU, elapsed 18.5 min, eta 1.2 min
+[564/600] gallery frame 23 2.9 s GPU, elapsed 18.6 min, eta 1.2 min
+[565/600] gallery frame 24 2.9 s GPU, elapsed 18.6 min, eta 1.2 min
+[566/600] gallery frame 25 2.9 s GPU, elapsed 18.7 min, eta 1.1 min
+[567/600] gallery frame 26 2.9 s GPU, elapsed 18.7 min, eta 1.1 min
+[568/600] gallery frame 27 2.8 s GPU, elapsed 18.8 min, eta 1.1 min
+[569/600] gallery frame 28 2.9 s GPU, elapsed 18.8 min, eta 1.0 min
+[570/600] gallery frame 29 2.9 s GPU, elapsed 18.9 min, eta 1.0 min
+[571/600] held_out frame 0 1.4 s GPU, elapsed 18.9 min, eta 1.0 min
+[572/600] held_out frame 1 1.4 s GPU, elapsed 18.9 min, eta 0.9 min
+[573/600] held_out frame 2 1.4 s GPU, elapsed 18.9 min, eta 0.9 min
+[574/600] held_out frame 3 1.5 s GPU, elapsed 19.0 min, eta 0.9 min
+[575/600] held_out frame 4 1.5 s GPU, elapsed 19.0 min, eta 0.8 min
+[576/600] held_out frame 5 1.4 s GPU, elapsed 19.0 min, eta 0.8 min
+[577/600] held_out frame 6 1.5 s GPU, elapsed 19.1 min, eta 0.8 min
+[578/600] held_out frame 7 1.5 s GPU, elapsed 19.1 min, eta 0.7 min
+[579/600] held_out frame 8 1.5 s GPU, elapsed 19.1 min, eta 0.7 min
+[580/600] held_out frame 9 1.5 s GPU, elapsed 19.1 min, eta 0.7 min
+[581/600] held_out frame 10 1.5 s GPU, elapsed 19.2 min, eta 0.6 min
+[582/600] held_out frame 11 1.5 s GPU, elapsed 19.2 min, eta 0.6 min
+[583/600] held_out frame 12 1.5 s GPU, elapsed 19.2 min, eta 0.6 min
+[584/600] held_out frame 13 1.5 s GPU, elapsed 19.3 min, eta 0.5 min
+[585/600] held_out frame 14 1.5 s GPU, elapsed 19.3 min, eta 0.5 min
+[586/600] held_out frame 15 1.5 s GPU, elapsed 19.3 min, eta 0.5 min
+[587/600] held_out frame 16 1.5 s GPU, elapsed 19.3 min, eta 0.4 min
+[588/600] held_out frame 17 1.5 s GPU, elapsed 19.4 min, eta 0.4 min
+[589/600] held_out frame 18 1.5 s GPU, elapsed 19.4 min, eta 0.4 min
+[590/600] held_out frame 19 1.5 s GPU, elapsed 19.4 min, eta 0.3 min
+[591/600] held_out frame 20 1.4 s GPU, elapsed 19.5 min, eta 0.3 min
+[592/600] held_out frame 21 1.5 s GPU, elapsed 19.5 min, eta 0.3 min
+[593/600] held_out frame 22 1.5 s GPU, elapsed 19.5 min, eta 0.2 min
+[594/600] held_out frame 23 1.5 s GPU, elapsed 19.5 min, eta 0.2 min
+[595/600] held_out frame 24 1.5 s GPU, elapsed 19.6 min, eta 0.2 min
+[596/600] held_out frame 25 1.5 s GPU, elapsed 19.6 min, eta 0.1 min
+[597/600] held_out frame 26 1.5 s GPU, elapsed 19.6 min, eta 0.1 min
+[598/600] held_out frame 27 1.5 s GPU, elapsed 19.6 min, eta 0.1 min
+[599/600] held_out frame 28 1.5 s GPU, elapsed 19.7 min, eta 0.0 min
+[600/600] held_out frame 29 1.4 s GPU, elapsed 19.7 min, eta 0.0 min
+rendered 522 frame(s), 0.301 GPU-h of kernel time
+wrote data\v1_lean\manifest.json
